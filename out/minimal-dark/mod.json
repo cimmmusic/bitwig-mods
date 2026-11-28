@@ -3,7 +3,7 @@
   "mod": {
     "id": "minimal-dark",
     "name": "Theme: Minimal Dark",
-    "version": "0.2.0-dev.37",
+    "version": "0.2.0-dev.38",
     "author": "Cimm",
     "description": "A complete dark, flat look for Bitwig in one mod: near-black theme colours, the Lato font, pill-shaped buttons, a highlight colour of your choice, background hue/saturation/luminance/contrast with text that stays readable, a dim behind open menus, and toolbar layout options. Doesn't need Framework: Themes.",
     "documentation": "readme"
@@ -130,6 +130,18 @@
       "kind": "method",
       "owner": "eff",
       "name": "Ktv",
+      "descriptor": "()LeeY;"
+    },
+    "ecz.JJY": {
+      "kind": "method",
+      "owner": "ecz",
+      "name": "JJY",
+      "descriptor": "()V"
+    },
+    "eff.hDc": {
+      "kind": "method",
+      "owner": "eff",
+      "name": "hDc",
       "descriptor": "()LeeY;"
     },
     "dMF.MRY": {
@@ -407,12 +419,6 @@
       "owner": "bpm",
       "name": "cfM",
       "descriptor": "(LPTe;D)V"
-    },
-    "eff.hDc": {
-      "kind": "method",
-      "owner": "eff",
-      "name": "hDc",
-      "descriptor": "()LeeY;"
     },
     "dML.gfw": {
       "kind": "method",
@@ -930,6 +936,36 @@
       },
       "bridge": {
         "method": "darkText",
+        "descriptor": "(Leff;)LeeY;",
+        "args": []
+      }
+    },
+    {
+      "id": "search-hint-fill",
+      "target": "ecz.JJY",
+      "transform": "REPLACE_INVOKE",
+      "match": {
+        "opcode": "INVOKEVIRTUAL",
+        "target": "eff.hDc",
+        "occurrence": 1
+      },
+      "bridge": {
+        "method": "searchHintFill",
+        "descriptor": "(Leff;)LeeY;",
+        "args": []
+      }
+    },
+    {
+      "id": "search-hint-text",
+      "target": "ecz.JJY",
+      "transform": "REPLACE_INVOKE",
+      "match": {
+        "opcode": "INVOKEVIRTUAL",
+        "target": "eff.Ktv",
+        "occurrence": 1
+      },
+      "bridge": {
+        "method": "searchHintText",
         "descriptor": "(Leff;)LeeY;",
         "args": []
       }

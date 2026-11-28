@@ -419,6 +419,35 @@ public final class Minimal {
         try { return ink(); } catch (Throwable t) { return registry.Ktv(); }
     }
 
+    // ---- search field completion hint: a dark chip with light text ----
+
+    /*
+     * A search field (ecz, e.g. the browser's) shows its completion hint ("Tab" + the suggestion) in a chip, built in
+     * ecz.JJY(): background Accent (hitech), text Dark Text. This theme makes Accent (hitech) white for the loop button,
+     * so the chip came out white with unreadable text. Just here, the chip gets a quiet dark grey and light text.
+     */
+    static final String SEARCH_HINT = "Search Hint Background";
+    private static volatile bitwig.obf.eeY searchHint;
+
+    @Hook(id = "search-hint-fill", target = bitwig.obf.ecz.class, method = "JJY()V",
+          at = At.REPLACE_CALL, callOwner = bitwig.obf.eff.class, call = "hDc()LeeY;")
+    public static bitwig.obf.eeY searchHintFill(bitwig.obf.eff registry) {
+        try {
+            bitwig.obf.eeY c = searchHint;
+            if (c == null) searchHint = c = bitwig.obf.eeY.cfM(SEARCH_HINT, new iok(0.18f, 0.18f, 0.18f, 1f)); // #2E2E2E
+            return c;
+        } catch (Throwable t) {
+            return registry.hDc();
+        }
+    }
+
+    @Hook(id = "search-hint-text", target = bitwig.obf.ecz.class, method = "JJY()V",
+          at = At.REPLACE_CALL, callOwner = bitwig.obf.eff.class, call = "Ktv()LeeY;")
+    public static bitwig.obf.eeY searchHintText(bitwig.obf.eff registry) {
+        try { bitwig.obf.eeY c = registry.cfM("Lighter Text"); if (c != null) return c; } catch (Throwable ignored) {}
+        return registry.MYI(); // Light Text
+    }
+
     // ---- notifications: body text that reads on the notification's own background ----
 
     /*
