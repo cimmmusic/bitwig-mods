@@ -1,0 +1,65 @@
+{
+  "manifest_version": 2,
+  "mod": {
+    "id": "drum-random-kit",
+    "name": "Drum Machine: Random Kit",
+    "area": "Devices",
+    "version": "0.1.0",
+    "author": "Cimm",
+    "description": "A dice button on every Drum Machine: each click fills all 128 pads with a random kit from your sample folders (Settings > Locations): kick, snare, hats, toms, cymbals, percussion and FX on their usual pads, and random one-shots on every other pad.",
+    "documentation": "readme"
+  },
+  "built_against": {
+    "bitwig_version": "6.1.4",
+    "platform": "macos",
+    "architecture": "universal"
+  },
+  "helper": {
+    "jar": "helper.jar",
+    "class": "com.cimm.randomkit.RandomKit"
+  },
+  "targets": {
+    "com.bitwig.flt.widget.core.device.oOM.cfM": {
+      "kind": "method",
+      "owner": "com/bitwig/flt/widget/core/device/oOM",
+      "name": "cfM",
+      "descriptor": "(Ljsd;LdWb;Lcom/bitwig/flt/widget/core/device/L1F;)V"
+    },
+    "com.bitwig.flt.document.core.master.IOJ": {
+      "kind": "class",
+      "class": "com/bitwig/flt/document/core/master/IOJ"
+    },
+    "com.bitwig.flt.document.core.master.IOJ.init": {
+      "kind": "method",
+      "owner": "com/bitwig/flt/document/core/master/IOJ",
+      "name": "<init>",
+      "descriptor": "()V"
+    }
+  },
+  "hooks": [
+    {
+      "id": "dice-button",
+      "target": "com.bitwig.flt.widget.core.device.oOM.cfM",
+      "transform": "INSERT_AT_ENTRY",
+      "bridge": {
+        "method": "headerRow",
+        "descriptor": "(Ljsd;LdWb;)V",
+        "args": [
+          "arg1",
+          "arg2"
+        ]
+      }
+    }
+  ],
+  "opens": [
+    "com.bitwig.flt.document.core.master.IOJ",
+    "com.bitwig.flt.document.core.master.IOJ.init"
+  ],
+  "resources": {
+    "readme": {
+      "kind": "file",
+      "path": "README.md",
+      "media_type": "text/markdown"
+    }
+  }
+}
