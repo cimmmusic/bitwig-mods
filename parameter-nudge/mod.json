@@ -1,0 +1,24 @@
+{
+  "manifest_version": 2,
+  "mod": {
+    "id": "parameter-nudge",
+    "name": "Parameters: Arrow Key Nudge",
+    "area": "Parameters",
+    "version": "0.1.0",
+    "author": "Cimm",
+    "description": "Click any parameter (knob, fader, slider, value field) and press Up or Down to step its value by 1% (Shift: 0.1%). Click anywhere else and the arrow keys work as normal.",
+    "documentation": "readme"
+  },
+  "built_against": {
+    "bitwig_version": "6.1.4",
+    "platform": "macos",
+    "architecture": "universal"
+  },
+  "resources": {
+    "readme": {
+      "kind": "file",
+      "path": "README.md",
+      "media_type": "text/markdown"
+    }
+  }
+}
