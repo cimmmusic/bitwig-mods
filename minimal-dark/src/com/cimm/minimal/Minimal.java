@@ -464,17 +464,28 @@ public final class Minimal {
     @Hook(id = "progress-build", target = bitwig.obf.eaA.class, method = "MRY(LYFZ;)V", at = At.ENTRY)
     public static void progressBuild(@bml.api.This Object widget) { notification.set(widget); }
 
-    @Hook(id = "notification-subtle-text", target = bitwig.obf.dMF.class, method = "MRY(LcpI;)V",
-          at = At.REPLACE_CALL, callOwner = bitwig.obf.eff.class, call = "d3()LeeY;")
-    public static bitwig.obf.eeY notificationSubtle(bitwig.obf.eff r) { return readable(r, r.d3()); }
+    /* The build is over: theme colours asked for from here on aren't the notification's. */
+    @Hook(id = "notification-built", target = bitwig.obf.dMF.class, method = "MRY(LcpI;)V", at = At.BEFORE_RETURN)
+    public static void notificationBuilt() { notification.remove(); }
 
-    @Hook(id = "progress-subtle-text", target = bitwig.obf.eaA.class, method = "MRY(LYFZ;)V",
-          at = At.REPLACE_CALL, callOwner = bitwig.obf.eff.class, call = "d3()LeeY;")
-    public static bitwig.obf.eeY progressSubtle(bitwig.obf.eff r) { return readable(r, r.d3()); }
+    @Hook(id = "progress-built", target = bitwig.obf.eaA.class, method = "MRY(LYFZ;)V", at = At.BEFORE_RETURN)
+    public static void progressBuilt() { notification.remove(); }
 
-    @Hook(id = "progress-text", target = bitwig.obf.eaA.class, method = "MRY(LYFZ;)V",
-          at = At.REPLACE_CALL, callOwner = bitwig.obf.eff.class, call = "Ktv()LeeY;")
-    public static bitwig.obf.eeY progressText(bitwig.obf.eff r) { return readable(r, r.Ktv()); }
+    /*
+     * The text colours are swapped where the registry hands them out (Subtle Dark Text, d3; Dark Text, Ktv), and only
+     * while a notification is being built. Not by replacing the calls inside the builders: other mods replace those
+     * same calls (Dark Theme Notification Details does), and BML can't chain two replacements of an instance call,
+     * so the launch stopped with "Unsafe REPLACE_INVOKE overlap".
+     */
+    @Hook(id = "notification-subtle-text", target = bitwig.obf.eff.class, method = "d3()LeeY;", at = At.WRAP_RETURN)
+    public static bitwig.obf.eeY notificationSubtle(@bml.api.Return bitwig.obf.eeY value, @bml.api.This bitwig.obf.eff r) {
+        return notification.get() == null ? value : readable(r, value);
+    }
+
+    @Hook(id = "notification-text", target = bitwig.obf.eff.class, method = "Ktv()LeeY;", at = At.WRAP_RETURN)
+    public static bitwig.obf.eeY notificationText(@bml.api.Return bitwig.obf.eeY value, @bml.api.This bitwig.obf.eff r) {
+        return notification.get() == null ? value : readable(r, value);
+    }
 
     private static bitwig.obf.eeY readable(bitwig.obf.eff r, bitwig.obf.eeY dark) {
         try {

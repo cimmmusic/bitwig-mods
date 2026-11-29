@@ -3,7 +3,7 @@
   "mod": {
     "id": "minimal-dark",
     "name": "Theme: Minimal Dark",
-    "version": "0.2.0-dev.38",
+    "version": "0.2.0-dev.39",
     "author": "Cimm",
     "description": "A complete dark, flat look for Bitwig in one mod: near-black theme colours, the Lato font, pill-shaped buttons, a highlight colour of your choice, background hue/saturation/luminance/contrast with text that stays readable, a dim behind open menus, and toolbar layout options. Doesn't need Framework: Themes.",
     "documentation": "readme"
@@ -995,48 +995,47 @@
       }
     },
     {
-      "id": "notification-subtle-text",
+      "id": "notification-built",
       "target": "dMF.MRY",
-      "transform": "REPLACE_INVOKE",
-      "match": {
-        "opcode": "INVOKEVIRTUAL",
-        "target": "eff.d3",
-        "occurrence": 1
-      },
+      "transform": "INSERT_BEFORE_FINAL_RETURN",
+      "bridge": {
+        "method": "notificationBuilt",
+        "descriptor": "()V",
+        "args": []
+      }
+    },
+    {
+      "id": "progress-built",
+      "target": "eaA.MRY",
+      "transform": "INSERT_BEFORE_FINAL_RETURN",
+      "bridge": {
+        "method": "progressBuilt",
+        "descriptor": "()V",
+        "args": []
+      }
+    },
+    {
+      "id": "notification-subtle-text",
+      "target": "eff.d3",
+      "transform": "WRAP_OBJECT_RETURN",
       "bridge": {
         "method": "notificationSubtle",
-        "descriptor": "(Leff;)LeeY;",
-        "args": []
+        "descriptor": "(LeeY;Leff;)LeeY;",
+        "args": [
+          "this"
+        ]
       }
     },
     {
-      "id": "progress-subtle-text",
-      "target": "eaA.MRY",
-      "transform": "REPLACE_INVOKE",
-      "match": {
-        "opcode": "INVOKEVIRTUAL",
-        "target": "eff.d3",
-        "occurrence": 1
-      },
+      "id": "notification-text",
+      "target": "eff.Ktv",
+      "transform": "WRAP_OBJECT_RETURN",
       "bridge": {
-        "method": "progressSubtle",
-        "descriptor": "(Leff;)LeeY;",
-        "args": []
-      }
-    },
-    {
-      "id": "progress-text",
-      "target": "eaA.MRY",
-      "transform": "REPLACE_INVOKE",
-      "match": {
-        "opcode": "INVOKEVIRTUAL",
-        "target": "eff.Ktv",
-        "occurrence": 1
-      },
-      "bridge": {
-        "method": "progressText",
-        "descriptor": "(Leff;)LeeY;",
-        "args": []
+        "method": "notificationText",
+        "descriptor": "(LeeY;Leff;)LeeY;",
+        "args": [
+          "this"
+        ]
       }
     },
     {
