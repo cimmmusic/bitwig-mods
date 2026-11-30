@@ -158,7 +158,12 @@ final class Cell {
         }
 
         @Override public void Hnt(com.bitwig.graphics.SYo g) { // paint: ours first, then the knobs over it
+            // painted in design units: scaled to the display, then scaled back by hand (restore doesn't undo it here)
+            double s = Ui.scale(this);
+            sc = s;
+            g.Hnt(s, s);
             try { paintPanel(g); } catch (Throwable t) { Console.logOnce("panel paint", t); }
+            finally { g.Hnt(1 / s, 1 / s); }
             super.Hnt(g);
         }
 
@@ -168,12 +173,14 @@ final class Cell {
                 if (wd == null || wd.Sxo() <= 0) return fallback;
                 double x = wd.zab();
                 for (dve p = wd.RbC(); p != null && p != this; p = p.RbC()) x += p.zab();
-                return x;
+                return x / sc; // in design units
             } catch (Throwable t) { Console.logOnce("widget x", t); return fallback; }
         }
 
+        private double sc = 1; // the display scale this paint uses
+
         private void paintPanel(com.bitwig.graphics.SYo g) {
-            double w = Sxo(), h = Layout.H;
+            double w = Sxo() / sc, h = Layout.H;
             // background: x 2 to 87, vertical gradient
             for (int i = 0; i < h; i++) {
                 g.Hnt(rgb(mix(Layout.BG_TOP, Layout.BG_BOTTOM, i / (h - 1))));
@@ -206,7 +213,7 @@ final class Cell {
             com.bitwig.graphics.Hpk font = Fonts.font(this, bold);
             double base = Fonts.size(this, bold);
             if (font != null) g.cfM(font);
-            double k = px / base;
+            double k = px / sc / base; // fonts already grow with the display scale: the text's size in design units
             double left = x, width = 0;
             try { // the text's width as drawn: its extents in this font, times the scale
                 com.bitwig.graphics.TextExtents te = g.cfM(s);
@@ -246,7 +253,7 @@ final class Cell {
     static final class ClipButton extends dve {
         final Cell cell;
         ClipButton(Cell cell, long rowTop) { this.cell = cell; }
-        @Override public com.bitwig.base.geom.SYo mK_() { return new com.bitwig.base.geom.SYo(Layout.KNOB_W, Layout.KNOB_H); }
+        @Override public com.bitwig.base.geom.SYo mK_() { return new com.bitwig.base.geom.SYo(Ui.scaled(this, Layout.KNOB_W), Ui.scaled(this, Layout.KNOB_H)); }
         @Override public com.bitwig.base.geom.SYo iG_() { return mK_(); }
         @Override public com.bitwig.base.geom.SYo ni_() { return mK_(); }
         @Override public dve MJ() { return this; }

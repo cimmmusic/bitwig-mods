@@ -95,6 +95,23 @@ final class Strip {
         return f;
     }
 
+    /**
+     * One of Bitwig's own devices by name ("Tool", "EQ+"...), on any system: Bitwig's registry of its devices (name and
+     * id), then the definition by id, as Bitwig adds a device by id (AxS.TMF). The device file is only a fallback:
+     * its place is macOS-only (a Windows user's strips were never built, 2026-11-30).
+     */
+    static xlG device(String name) throws Exception {
+        try {
+            for (Object o : com.bitwig.flt.packaging.core.Wkj.cfM()) {
+                if (!(o instanceof com.bitwig.flt.packaging.core.CuM e) || !name.equals(e.MRY())) continue;
+                com.bitwig.flt.document.core.master.device.SaG def = bitwig.obf.iJW.wGc().cfM(e.cfM());
+                if (def != null) return com.bitwig.flt.document.core.master.device.AxS.cfM(def);
+            }
+            Console.logOnce("device " + name + " not in Bitwig's registry", null);
+        } catch (Throwable t) { Console.logOnce("device by id: " + name, t); }
+        return load(deviceFile(name));
+    }
+
     /** A device made from one of Bitwig's device files, with Bitwig's own loader. */
     static xlG load(File file) throws Exception {
         // Bitwig's device definitions, by file (as AxS.TMF does by UUID), then a device from the definition
@@ -120,16 +137,16 @@ final class Strip {
         }
         long t0 = System.nanoTime();
         try {
-            xlG fx = load(deviceFile("FX Layer"));
+            xlG fx = device("FX Layer");
             chain.cfM(fx, chain.HL().size()); // last in the track's chain: after instruments and effects, before the mixer
             com.bitwig.flt.document.core.master.device.Dys layers = layerList(fx);
             if (layers == null) { Console.MOD.log("strip: the FX Layer has no layer list"); return fx; }
             com.bitwig.flt.document.core.master.device.zTz layer = com.bitwig.flt.document.core.master.device.zTz.ugU(); // a new layer
             layers.cfM(layer, 0);
             com.bitwig.flt.document.core.master.device.ISf lc = layer.KAS(); // the layer's device chain
-            for (int i = 0; i < CHAIN.length; i++) lc.cfM(load(deviceFile(CHAIN[i])), i);
-            lc.cfM(load(deviceFile(OUTPUT)), CHAIN.length);
-            lc.cfM(load(deviceFile(LAST)), CHAIN.length + 1);
+            for (int i = 0; i < CHAIN.length; i++) lc.cfM(device(CHAIN[i]), i);
+            lc.cfM(device(OUTPUT), CHAIN.length);
+            lc.cfM(device(LAST), CHAIN.length + 1);
             rename(fx, NAME);
             show(fx);
             Defaults.apply(fx);
@@ -196,8 +213,8 @@ final class Strip {
                 Console.MOD.log("strip upgraded: filters moved before the saturation" + (matches(lc.HL(), CHAIN) ? "" : " FAILED"));
             }
             boolean added = false;
-            if (d.get(OUTPUT_AT) == null) { lc.cfM(load(deviceFile(OUTPUT)), CHAIN.length); added = true; }
-            if (d.get(LAST_AT) == null) { lc.cfM(load(deviceFile(LAST)), lc.HL().size()); added = true; }
+            if (d.get(OUTPUT_AT) == null) { lc.cfM(device(OUTPUT), CHAIN.length); added = true; }
+            if (d.get(LAST_AT) == null) { lc.cfM(device(LAST), lc.HL().size()); added = true; }
             List<xlG> now = devices(fx);
             if (added && now != null && now.get(LAST_AT) != null && d.get(LAST_AT) == null) Defaults.over(now.get(LAST_AT));
             if (added || !old.isEmpty()) Console.MOD.log("strip upgraded: Output and Over in place" + (old.isEmpty() ? "" : ", old Output Saturator removed"));

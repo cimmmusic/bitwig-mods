@@ -20,7 +20,7 @@ final class SmallKnob extends aoA {
     }
 
     // exactly the design's knob size, so rows line up with the painted titles and names
-    @Override public com.bitwig.base.geom.SYo mK_() { return new com.bitwig.base.geom.SYo(Layout.KNOB_W, Layout.KNOB_H); }
+    @Override public com.bitwig.base.geom.SYo mK_() { return new com.bitwig.base.geom.SYo(Ui.scaled(this, Layout.KNOB_W), Ui.scaled(this, Layout.KNOB_H)); }
     @Override public com.bitwig.base.geom.SYo iG_() { return mK_(); }
     @Override public com.bitwig.base.geom.SYo ni_() { return mK_(); }
 

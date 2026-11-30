@@ -45,19 +45,39 @@ final class Ui {
         }
     }
 
-    /** Empty space of a fixed size; a width of -1 stretches. */
+    /**
+     * The strip's scale for a widget: design units times this. Bitwig scales lengths by its window's scale (dve.eLY),
+     * which is 2 on the Retina Mac the design was made on (measured: 0.1.1-dev doubled everything there) and 1 on a
+     * 100 % Windows screen, where the unscaled strip came out twice the size (2026-11-30). So: Bitwig's scale / 2.
+     * 1 until the widget is in a window.
+     */
+    static double scale(dve w) {
+        try { long v = w.eLY(4000); return v > 0 ? v / 8000.0 : 1; } catch (Throwable t) { return 1; }
+    }
+    static long scaled(dve w, double length) { return Math.round(length * scale(w)); }
+
+    /** Empty space of a fixed size (in design units, scaled to the display); a width of -1 stretches. */
     static class Gap extends dve {
         final long w, h;
         Gap(long w, long h) { this.w = w; this.h = h; }
-        @Override public SYo mK_() { return new SYo(w < 0 ? 0 : w, h); }      // minimum
-        @Override public SYo iG_() { return new SYo(w < 0 ? 0 : w, h); }      // preferred
-        @Override public SYo ni_() { return new SYo(w < 0 ? 100000 : w, h); } // maximum
+        @Override public SYo mK_() { return new SYo(w < 0 ? 0 : scaled(this, w), scaled(this, h)); }      // minimum
+        @Override public SYo iG_() { return mK_(); }                                                      // preferred
+        @Override public SYo ni_() { return new SYo(w < 0 ? 100000 : scaled(this, w), scaled(this, h)); } // maximum
         @Override public dve MJ() { return this; }
+    }
+
+    /** A fixed length in design units, scaled with the strip (svm: minimum, preferred and maximum all the same). */
+    static final class Fixed implements bitwig.obf.svm {
+        final dve w; final long length;
+        Fixed(dve w, long length) { this.w = w; this.length = length; }
+        @Override public long MRY(bitwig.obf.ruA r) { return scaled(w, length); }
+        @Override public long cfM(bitwig.obf.ruA r) { return scaled(w, length); }
+        @Override public long Hnt(bitwig.obf.ruA r) { return scaled(w, length); }
     }
 
     /** Fixed width and height for a native widget. */
     static <T extends dve> T size(T w, long width, long height) {
-        try { if (width >= 0) w.a_(new Sxr(width)); if (height >= 0) w.MRY(new Sxr(height)); } catch (Throwable t) { Console.logOnce("size", t); }
+        try { if (width >= 0) w.a_(new Fixed(w, width)); if (height >= 0) w.MRY(new Fixed(w, height)); } catch (Throwable t) { Console.logOnce("size", t); }
         return w;
     }
 
