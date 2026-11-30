@@ -1,0 +1,23 @@
+{
+  "manifest_version": 2,
+  "mod": {
+    "id": "analogue-console",
+    "name": "Mixer: Analogue Console",
+    "version": "0.1.0",
+    "author": "Cimm",
+    "description": "One button in the mixer turns Bitwig's mixer into an analogue-style console: each audio, instrument and group track gets an Analogue Console device (an FX Layer of Bitwig's own Tool, EQ+, Saturator, EQ+, Compressor+, Tool and Over) and a Console section above Sends shows its Input, Filters, Saturation, EQ, Compressor, Output and Clip controls.",
+    "documentation": "readme"
+  },
+  "built_against": {
+    "bitwig_version": "6.1.4",
+    "platform": "macos",
+    "architecture": "universal"
+  },
+  "resources": {
+    "readme": {
+      "kind": "file",
+      "path": "README.md",
+      "media_type": "text/markdown"
+    }
+  }
+}
