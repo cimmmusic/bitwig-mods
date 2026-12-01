@@ -131,6 +131,10 @@ Everything lives in **Settings › Mods**, in the sections starting with **"Mini
 - Some changes need a **restart** (marked *(restart)* in Settings). Background, highlight and menu changes apply live.
 - If something looks off, Bitwig's log (`~/Library/Logs/Bitwig/BitwigStudio.log`) has a `[minimal-dark]` line for each part as it kicks in. Send it over! 📬
 
+## For modders 🧩
+
+Want your own mod to match? **[Minimal Dark Extension](https://github.com/cimmmusic/bitwig-mod-extensions/tree/main/minimal-dark-extension)** is one Java file you drop into your mod: your panels, buttons and text then follow Minimal Dark's Look, background tone, highlight colour, font and pill buttons, live, and fall back to stock Bitwig when Minimal Dark is off. [Mixer: Analogue Console](https://github.com/cimmmusic/bitwig-mods/tree/analogue-console/analogue-console) uses it.
+
 ## Credits
 
 - **Lato** by Łukasz Dziedzic (tyPoland), under the SIL Open Font License 1.1: see `lato/OFL.txt`.
