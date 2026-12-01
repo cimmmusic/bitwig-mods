@@ -47,7 +47,7 @@ final class SmallKnob extends aoA {
             g.Hnt(rgb(0x5E5E5E));
             g.cfM(cx, cy, arcR, START, START + SPAN); g.hbP();
             if (param != null && v > 0.001) {
-                g.Hnt(rgb(0xEC8336));
+                g.Hnt(MinimalDarkExtension.accent(this)); // the highlight colour (follows Minimal Dark)
                 g.cfM(cx, cy, arcR, START, START + SPAN * v); g.hbP();
             }
             // the dark gap, then the disc: lighter at the top

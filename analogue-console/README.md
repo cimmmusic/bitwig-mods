@@ -1,6 +1,6 @@
 # Mixer: Analogue Console
 
-**0.1.0 (beta)**
+**0.1.2 (beta)**
 
 Press **Analogue Mode** in the mixer's toolbar (the mixer icon, at the top of the section buttons in the bottom left) and Bitwig's mixer becomes an analogue-style console. Nothing changes until you press it; it starts off in every session.
 
@@ -15,6 +15,8 @@ Press **Analogue Mode** in the mixer's toolbar (the mixer icon, at the top of th
   - **Clip**: the clip level, and a yellow light that switches the clipper (Over, with PCM clipping on) on and off
 
 The knobs are Bitwig's own, bound to the devices' parameters: the device panel, automation, Undo, double-click reset, typing a value and the right-click menu all work as on the device.
+
+The strip takes its colours from Bitwig's theme: with [Theme: Minimal Dark](https://github.com/cimmmusic/bitwig-mods/tree/minimal-theme/minimal-dark) it follows your Look, background tone and highlight colour (the knob arcs are the highlight), using [Minimal Dark Extension](https://github.com/cimmmusic/bitwig-mod-extensions/tree/main/minimal-dark-extension).
 
 The strip has its own height in the mixer and scrolls with the mouse wheel, so it doesn't push the faders down. It fits the default track width and stays centred on wider tracks.
 

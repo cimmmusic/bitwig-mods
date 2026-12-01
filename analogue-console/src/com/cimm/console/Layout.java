@@ -2,8 +2,8 @@ package com.cimm.console;
 
 /**
  * The channel strip, from the user's HTML spec (an 87 x 529 px strip, drawn at 2x): titles bold, knob names regular
- * (the theme's font, white), knobs 23 x 20 grown 10 %, the Clip square 8 x 8 #FFDC00, a vertical gradient
- * #333333 -> #1D1D1D and faint dividers. Knob rows are centred in the channel; tops come from the spec.
+ * (the theme's font, white), knobs 23 x 20 grown 10 %, the Clip square 8 x 8 #FFDC00, a flat background and
+ * dividers in the theme's panel and separator colours (Minimal Dark Extension). Knob rows are centred in the channel; tops come from the spec.
  */
 final class Layout {
     private Layout() {}
@@ -12,7 +12,6 @@ final class Layout {
     static final double X = 2;
     static final long W = (long) (87 * X), H = (long) (529 * X); // Output and Clip: title, knob and name on one line
     static final double BG_X = 2 * X;
-    static final int BG_TOP = 0x333333, BG_BOTTOM = 0x1D1D1D;
     /** Knobs and text 10 % bigger than the spec (user, 2026-11-30); knobs grow about their centres. */
     static final double GROW = 1.1;
     static final double LABEL_UP = 1; // knob names one font size bigger than the spec (user, 2026-11-30)

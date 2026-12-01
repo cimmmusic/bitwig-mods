@@ -181,16 +181,14 @@ final class Cell {
 
         private void paintPanel(com.bitwig.graphics.SYo g) {
             double w = Sxo() / sc, h = Layout.H;
-            // background: x 2 to 87, vertical gradient
-            for (int i = 0; i < h; i++) {
-                g.Hnt(rgb(mix(Layout.BG_TOP, Layout.BG_BOTTOM, i / (h - 1))));
-                g.MRY(Layout.BG_X, i, w - Layout.BG_X, 1); g.wGc();
-            }
-            // dividers: #919191, the first three at 30 %
+            // background: flat, the theme's panel colour (follows Minimal Dark's Look and tone; user: no gradient)
+            g.Hnt(MinimalDarkExtension.panel(this));
+            g.MRY(Layout.BG_X, 0, w - Layout.BG_X, h); g.wGc();
+            // dividers: the theme's separator colour, 1 px at 1x
+            iok line = MinimalDarkExtension.separator(this);
             for (Layout.Divider d : Layout.DIVIDERS) {
-                int under = mix(Layout.BG_TOP, Layout.BG_BOTTOM, d.y() / (h - 1));
-                g.Hnt(rgb(d.strong() ? 0x919191 : mix(under, 0x919191, 0.3)));
-                g.MRY(Layout.BG_X, d.y(), w - Layout.BG_X, Layout.X); g.wGc(); // 1 px at 1x
+                g.Hnt(line);
+                g.MRY(Layout.BG_X, d.y(), w - Layout.BG_X, Layout.X); g.wGc();
             }
             double clipEnd = titleX(w) + 20;
             for (Layout.Title t : Layout.TITLES) { // titles keep to the left
@@ -223,7 +221,7 @@ final class Cell {
             double baseline = top + 0.987 * px / Layout.TEXT_FIX; // Lato's ascent, in the size as seen
             g.FzB(left, baseline); // translate
             g.Hnt(k, k);           // scale
-            g.cfM(0, 0, s, rgb(0xFFFFFF));
+            g.cfM(0, 0, s, MinimalDarkExtension.text(this)); // the theme's text colour
             g.Hnt(1 / k, 1 / k);   // and back, by hand
             g.FzB(-left, -baseline);
             return left + width; // where the text ends
