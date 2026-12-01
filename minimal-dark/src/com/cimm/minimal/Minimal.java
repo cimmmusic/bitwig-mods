@@ -172,6 +172,15 @@ public final class Minimal {
         cache.clear();
         Legible.clear();
         TextBrightness.refresh(); // dimmed text takes the highlight's hue on a neutral Look
+        if (LoopColour.index() == LoopColour.HIGHLIGHT) LoopColour.refresh();
+    }
+
+    /** The highlight colour as drawn (the chosen one, or the theme's own), or null before the theme is read. */
+    static iok highlightColour() {
+        Color t = target;
+        if (t != null) return new iok(t.getRed() / 255f, t.getGreen() / 255f, t.getBlue() / 255f, 1f);
+        iok m = main;
+        return m == null ? null : new iok(m.FzB(), m.IwV(), m.UNj(), 1f);
     }
 
     /** The highlight's hue (0..1), or -1 when it can't be had. */
@@ -214,8 +223,9 @@ public final class Minimal {
                 MOD.log("loop button asks for " + colour + " = " + Math.round(value.FzB() * 255) + "," + Math.round(value.IwV() * 255) + "," + Math.round(value.UNj() * 255));
             // the loop is on: the icon's "on" colour (Accent (hitech) here; not the hover colour, which stays the highlight)
             if (inLoop && LOOP_ON.contains(String.valueOf(colour)) && loopOn()) {
-                if (loopSeen.size() < 24 && loopSeen.add("resolved " + colour)) MOD.log("loop on: " + colour + " drawn mint");
-                return new iok(MINT.FzB(), MINT.IwV(), MINT.UNj(), value.hUR());
+                if (loopSeen.size() < 24 && loopSeen.add("resolved " + colour)) MOD.log("loop on: " + colour + " drawn in the loop colour");
+                iok c = LoopColour.colour();
+                return new iok(c.FzB(), c.IwV(), c.UNj(), value.hUR());
             }
         }
         return styled(value, colour);
@@ -1658,10 +1668,16 @@ public final class Minimal {
     public static bitwig.obf.eeY loopRangeOn(bitwig.obf.eff registry) {
         try {
             bitwig.obf.eeY m = loopMint;
-            if (m == null) loopMint = m = bitwig.obf.eeY.cfM("Minimal Dark Loop On", MINT);
-            if (loopSeen.size() < 24 && loopSeen.add("range painter")) MOD.log("loop range on: drawn mint");
+            if (m == null) loopMint = m = bitwig.obf.eeY.cfM("Minimal Dark Loop On", LoopColour.colour());
+            if (loopSeen.size() < 24 && loopSeen.add("range painter")) MOD.log("loop range on: drawn in the loop colour");
             return m;
         } catch (Throwable t) { return registry.hDc(); }
+    }
+
+    /** The loop range's colour changed (Loop colour, or the highlight it follows): the timeline redraws with it. */
+    static void loopRangeColour(iok c) {
+        bitwig.obf.eeY m = loopMint;
+        if (m != null) m.MRY(c);
     }
 
     // ---- the notifications dot (top right of the window): grey while notifications are hidden, mint while shown ----
@@ -1690,6 +1706,7 @@ public final class Minimal {
     }
 
     private static final java.util.Set<String> LOOP_ON = java.util.Set.of("Accent (hitech)", "Active Toggle Icon (Playing)", "Active Inverted Toggle Icon (Playing)", "Implicit On (subtle)", "Led On");
+    /** Mint: the notifications dot while shown (and the loop's default colour, see LoopColour). */
     static final iok MINT = new iok(0x3B / 255f, 0xE8 / 255f, 0xB0 / 255f, 1f);
 
     /** Whether this icon widget belongs to a loop button (itself or a few parents up). */

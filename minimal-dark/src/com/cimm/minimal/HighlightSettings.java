@@ -30,6 +30,9 @@ public final class HighlightSettings implements PreferenceProvider {
         preferences.dropdown("minimal_dark_text_brightness", "Text brightness (softer white text)", TextBrightness.LABELS)
                    .in(mine)
                    .value(TextBrightness::index, TextBrightness::choose);
+        preferences.dropdown("minimal_dark_loop_colour", "Loop colour (transport loop icon and loop range)", LoopColour.LABELS)
+                   .in(mine)
+                   .value(LoopColour::index, LoopColour::choose);
         preferences.checkbox("highlight_colour_readable_text", "Keep text readable (black on light colours, white on dark)")
                    .in(mine)
                    .value(() -> Legible.on, v -> {
