@@ -116,7 +116,7 @@ Everything lives in **Settings › Mods**, in the sections starting with **"Mini
 | **Background** | Hue, Saturation, Luminance, Contrast, Highlight colour, Custom hue. Double-click a Background slider to reset the four tone sliders. |
 | **Buttons** | Pill buttons, no toolbar outlines, hover icons, arrows on menu buttons *(restart)*, transport at the bottom *(restart)*, Arrange/Mix/Edit bar at the top *(restart)*, Roundness, Up to height |
 | **Font** | Interface / Bold / Numbers font *(restart)*, their text sizes *(restart)*, Move text down, Solid dark text on bright colours, Sentence case instead of capitals *(restart)* |
-| **Options** | Text brightness (white text at 100 % down to 60 %, softer on the eyes), Keep text readable, Dark scene backgrounds, Grid module previews *(restart)* |
+| **Options** | Text brightness (white text at 100 % down to 60 %, transport included, tinted with your Look's hue instead of going grey), Keep text readable, Dark scene backgrounds, Grid module previews *(restart)* |
 | **Menus** | Behind open menus (Dim / Off), Menu's button stays above the dim, Popups fade in |
 
 ## Tinkering 🛠️

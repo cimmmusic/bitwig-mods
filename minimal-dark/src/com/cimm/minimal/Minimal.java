@@ -171,7 +171,22 @@ public final class Minimal {
         target = t;
         cache.clear();
         Legible.clear();
+        TextBrightness.refresh(); // dimmed text takes the highlight's hue on a neutral Look
     }
+
+    /** The highlight's hue (0..1), or -1 when it can't be had. */
+    static float highlightHue() {
+        try {
+            Color t = target;
+            if (t != null) return Color.RGBtoHSB(t.getRed(), t.getGreen(), t.getBlue(), null)[0];
+            iok m = main;
+            if (m != null) return Color.RGBtoHSB(Math.round(m.FzB() * 255), Math.round(m.IwV() * 255), Math.round(m.UNj() * 255), null)[0];
+        } catch (Throwable ignored) {}
+        return -1;
+    }
+
+    /** The widget asking for a colour right now (in a per-widget colour lookup), or null. */
+    static Object askingWidget() { return asking.get(); }
 
     /** A theme colour as a widget gets it (eeY.cfM(widget)), after any theme has put its own value in: for the
      *  accent colours, the chosen colour instead. */
