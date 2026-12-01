@@ -77,6 +77,7 @@ public final class Minimal {
         if (Theme.any()) Theme.registering.set(name);
         if (name != null) Recorder.named(colour, name);
         if (name != null) Tone.register(colour, name);
+        if (name != null) TextBrightness.register(colour, name);
         if (name == null || !NAMES.contains(name)) return;
         synchronized (originals) { names.put(colour, name); }
     }
@@ -238,7 +239,7 @@ public final class Minimal {
                 return out == SAME ? value : out;
             }
         }
-        return Tone.adjust(colour, value);
+        return TextBrightness.adjust(colour, Tone.adjust(colour, value));
     }
 
     /*

@@ -15,7 +15,7 @@ It's near-black, flat and quiet, so your music is the loudest thing on screen. A
 ### 🎨 A flat, near-black theme
 - **Near-black, everywhere.** Panels, fields, menus and the toolbar sit in a tight family of very dark greys (#101010 to #242424), so nothing shouts.
 - **Flat means flat.** No gradients, no button outlines, no drop shadows, no embossed knobs. Bitwig's derived "slightly lighter, slightly darker" shades are switched off too, so every surface is exactly one colour.
-- **Crisp white text and icons**, with hairline separators and **one accent colour** for whatever's on, armed or playing.
+- **Crisp white text and icons** (find the white too bright? **Text brightness** in Options softens it), with hairline separators and **one accent colour** for whatever's on, armed or playing.
 - **Your track and clip colours stay yours.** The theme only repaints Bitwig, never your music.
 - **Loop in mint.** When the loop is on, the transport's loop icon and the loop range in the timeline glow mint green; when it's off, they sit quietly in grey. 🟢
 - The little corner arrows on the File / Play / Add menus are gone. You knew they were menus. 😉
@@ -116,7 +116,7 @@ Everything lives in **Settings › Mods**, in the sections starting with **"Mini
 | **Background** | Hue, Saturation, Luminance, Contrast, Highlight colour, Custom hue. Double-click a Background slider to reset the four tone sliders. |
 | **Buttons** | Pill buttons, no toolbar outlines, hover icons, arrows on menu buttons *(restart)*, transport at the bottom *(restart)*, Arrange/Mix/Edit bar at the top *(restart)*, Roundness, Up to height |
 | **Font** | Interface / Bold / Numbers font *(restart)*, their text sizes *(restart)*, Move text down, Solid dark text on bright colours, Sentence case instead of capitals *(restart)* |
-| **Options** | Keep text readable, Dark scene backgrounds, Grid module previews *(restart)* |
+| **Options** | Text brightness (white text at 100 % down to 60 %, softer on the eyes), Keep text readable, Dark scene backgrounds, Grid module previews *(restart)* |
 | **Menus** | Behind open menus (Dim / Off), Menu's button stays above the dim, Popups fade in |
 
 ## Tinkering 🛠️

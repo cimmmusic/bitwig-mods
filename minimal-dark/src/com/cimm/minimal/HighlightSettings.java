@@ -27,6 +27,9 @@ public final class HighlightSettings implements PreferenceProvider {
                        Looks.edited();
                    });
         Section mine = preferences.section(mods, "highlight_colour", "Minimal Dark: Options");
+        preferences.dropdown("minimal_dark_text_brightness", "Text brightness (softer white text)", TextBrightness.LABELS)
+                   .in(mine)
+                   .value(TextBrightness::index, TextBrightness::choose);
         preferences.checkbox("highlight_colour_readable_text", "Keep text readable (black on light colours, white on dark)")
                    .in(mine)
                    .value(() -> Legible.on, v -> {
