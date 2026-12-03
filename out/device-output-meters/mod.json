@@ -1,0 +1,131 @@
+{
+  "manifest_version": 2,
+  "mod": {
+    "id": "device-output-meters",
+    "name": "Devices: Output Meters",
+    "area": "Devices",
+    "version": "0.1.0-dev.3",
+    "author": "Cimm",
+    "description": "A peak meter with a dB readout after every device in a device chain, showing that device's own output (not the channel's). Uses Bitwig's own per-device meters.",
+    "documentation": "readme"
+  },
+  "built_against": {
+    "bitwig_version": "6.1.4",
+    "platform": "macos",
+    "architecture": "universal"
+  },
+  "helper": {
+    "jar": "helper.jar",
+    "class": "com.cimm.devicemeters.Meters"
+  },
+  "targets": {
+    "com.bitwig.flt.widget.core.device.sxY.MRY": {
+      "kind": "method",
+      "owner": "com/bitwig/flt/widget/core/device/sxY",
+      "name": "MRY",
+      "descriptor": "(LOFA;I)V"
+    },
+    "dYc.Hnt": {
+      "kind": "method",
+      "owner": "dYc",
+      "name": "Hnt",
+      "descriptor": "(LdyC;)V"
+    },
+    "com.bitwig.flt.widget.core.device.sxY": {
+      "kind": "class",
+      "class": "com/bitwig/flt/widget/core/device/sxY"
+    },
+    "dve.Hnt": {
+      "kind": "method",
+      "owner": "dve",
+      "name": "Hnt",
+      "descriptor": "(Lcom/bitwig/graphics/SYo;)V"
+    },
+    "dYc.Hnt-2": {
+      "kind": "method",
+      "owner": "dYc",
+      "name": "Hnt",
+      "descriptor": "(Ldve;)V"
+    },
+    "dve.init": {
+      "kind": "method",
+      "owner": "dve",
+      "name": "<init>",
+      "descriptor": "()V"
+    },
+    "dve.iA_": {
+      "kind": "method",
+      "owner": "dve",
+      "name": "iA_",
+      "descriptor": "()V"
+    },
+    "dve.iz_": {
+      "kind": "method",
+      "owner": "dve",
+      "name": "iz_",
+      "descriptor": "()V"
+    }
+  },
+  "hooks": [
+    {
+      "id": "meter-item-start",
+      "target": "com.bitwig.flt.widget.core.device.sxY.MRY",
+      "transform": "INSERT_AT_ENTRY",
+      "bridge": {
+        "method": "start",
+        "descriptor": "(Lcom/bitwig/flt/widget/core/device/sxY;LOFA;)V",
+        "args": [
+          "this",
+          "arg1"
+        ]
+      }
+    },
+    {
+      "id": "meter-column",
+      "target": "com.bitwig.flt.widget.core.device.sxY.MRY",
+      "transform": "REPLACE_INVOKE",
+      "match": {
+        "opcode": "INVOKEVIRTUAL",
+        "target": "dYc.Hnt",
+        "occurrence": 1
+      },
+      "bridge": {
+        "method": "column",
+        "descriptor": "(LdYc;LdyC;)V",
+        "args": []
+      }
+    },
+    {
+      "id": "meter-sizes",
+      "target": "com.bitwig.flt.widget.core.device.sxY",
+      "transform": "ADD_METHOD",
+      "method": {
+        "from_target": "dve.Hnt"
+      },
+      "body": {
+        "template": "CALL_SUPER_THEN_STATIC"
+      },
+      "bridge": {
+        "method": "painted",
+        "descriptor": "(Lcom/bitwig/flt/widget/core/device/sxY;Lcom/bitwig/graphics/SYo;)V",
+        "args": [
+          "this",
+          "arg1"
+        ]
+      }
+    }
+  ],
+  "opens": [
+    "dYc.Hnt-2",
+    "dve.iA_",
+    "dve.init",
+    "dve.iz_"
+  ],
+  "resources": {
+    "readme": {
+      "kind": "file",
+      "path": "README.md",
+      "media_type": "text/markdown"
+    }
+  }
+}
