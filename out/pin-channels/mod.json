@@ -3,7 +3,7 @@
   "mod": {
     "id": "pin-channels",
     "name": "Mixer: Pin Channels",
-    "version": "0.1.0-dev.1",
+    "version": "0.1.0-dev.2",
     "author": "Cimm",
     "description": "Freeze chosen channels in the arranger, Excel-style: a pinned track's row (header and lanes) stays at the top while the other tracks scroll under it.",
     "documentation": "readme"

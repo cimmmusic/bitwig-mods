@@ -181,6 +181,13 @@ public final class Sticky {
         List<dve> chain = new ArrayList<>();
         for (dve q = deepest; q != null; q = q.RbC()) { chain.add(0, q); if (q == row) break; }
         String log = loggedClick ? null : "frozen row click -> " + deepest.getClass().getSimpleName() + " in " + row.getClass().getSimpleName();
+        // Timeline lanes (clips, notes, automation) rely on Bitwig's own timeline hit-test having run for the real
+        // pointer position; a hand-routed press there crashes Bitwig later in the drag (ClassCastException in
+        // timeline.interaction). Never forward into timeline content: the click just selects the track.
+        if (row.Sxo() > 1e6 || chain.stream().anyMatch(Sticky::isTimeline)) {
+            logClick(log, null, "timeline lane: selects the track");
+            return null;
+        }
         for (dve q : chain) {                                    // capture: parents first
             com.bitwig.base.geom.OLR r = q.ihs();
             bitwig.obf.drX d = q.cfM(p.button, ax - r.FzB(), ay - r.hUR(), p.mods, p.clicks);
@@ -194,6 +201,12 @@ public final class Sticky {
         }
         logClick(log, null, "no handler: selects the track");
         return null;
+    }
+
+    private static boolean isTimeline(dve w) {
+        for (Class<?> c = w.getClass(); c != null && c != Object.class; c = c.getSuperclass())
+            if (c.getName().startsWith("com.bitwig.flt.widget.core.timeline")) return true;
+        return false;
     }
 
     private static void logClick(String log, dve by, String how) {
