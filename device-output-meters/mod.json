@@ -1,0 +1,38 @@
+{
+  "manifest_version": 2,
+  "mod": {
+    "id": "device-output-meters",
+    "name": "Devices: Output Meters",
+    "area": "Devices",
+    "version": "0.1.0-dev.6",
+    "author": "Cimm",
+    "description": "A peak meter with a dB readout after every device in a device chain, showing that device's own output (not the channel's). Uses Bitwig's own per-device meters.",
+    "documentation": "readme"
+  },
+  "built_against": {
+    "bitwig_version": "6.1.4",
+    "platform": "macos",
+    "architecture": "universal"
+  },
+  "resources": {
+    "readme": {
+      "kind": "file",
+      "path": "README.md",
+      "media_type": "text/markdown"
+    }
+  },
+  "registrations": [
+    {
+      "id": "preferences",
+      "consumer": "preferences-composition-framework",
+      "descriptor": "preferences.properties",
+      "jar": "helper.jar"
+    }
+  ],
+  "requires": [
+    {
+      "id": "preferences-composition-framework",
+      "min_version": "1.0.0"
+    }
+  ]
+}
