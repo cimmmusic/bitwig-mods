@@ -1,91 +1,170 @@
 package com.cimm.devicemeters;
 
 import bitwig.obf.OFA;  // a meter Bitwig keeps in the document (here: a device's own output meter, device.luv())
-import bitwig.obf.Sxr;  // a fixed-size policy
+import bitwig.obf.Sxr;  // a fixed-size policy (height when given to MRY)
 import bitwig.obf.avo;  // a level meter (one bar per audio channel)
-import bitwig.obf.dWb;  // a vertical / horizontal group of widgets
 import bitwig.obf.dYc;  // the meter item's layout box (top: Bitwig's readout, middle: the + button, bottom: the meter)
 import bitwig.obf.dnF;  // padding around a widget
 import bitwig.obf.dve;  // a widget
 import bitwig.obf.dyC;  // something a layout box takes (any widget)
+import bitwig.obf.iok;  // a colour
 import bml.api.Arg;
 import bml.api.At;
 import bml.api.Bml;
 import bml.api.Hook;
 import bml.api.This;
+import com.bitwig.flt.app.CHR; // Bitwig's application: asyncExec runs on the UI thread
 import com.bitwig.flt.widget.core.device.sxY; // Bitwig's meter item after a device
+import java.util.Locale;
+import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Devices: Output Meters.
  *
  * Bitwig's device panel already puts a meter after every device: TL adds an item for device.luv(), the device's own
  * engine-fed output_meter, built as sxY. Bitwig's version is tiny and its readout (bound to something that isn't the
- * peak) shows nothing. This mod rebuilds the bottom of that item as in the user's mock: a peak dB readout right above
- * a bigger stereo meter, with padding around both.
+ * peak) shows nothing. This mod makes the meter the size of the user's mock, pads it, and paints the peak in dB
+ * right above it.
  *
- * sxY.MRY(meter, index) builds the item: ENTRY notes the meter; the call that puts the meter at the bottom of the
- * item's box (dYc.Hnt(meter), the 1st) is replaced by a padded [readout, meter] column.
+ * - sxY.MRY(meter, index) builds the item: ENTRY notes the item; the call that puts the meter at the bottom of the
+ *   item's box (dYc.Hnt(meter), the 1st) gets the resized meter wrapped in padding, with a fixed height.
+ * - The item paints the dB text above the meter after its children; a ~15 Hz ticker repaints an item when its text
+ *   changes.
  */
 public final class Meters {
     static final Bml.Mod MOD = Bml.mod("device-output-meters");
 
-    static final int BAR = 14;      // width of each channel's bar (Bitwig: 9; dev.2's 25 was too big)
-    static final int GAP = 4;       // gap between the bars (Bitwig: 1)
-    static final long HEIGHT = 56;  // meter height (Bitwig: 41; dev.2's 127 ran off the panel)
-    static final int PAD = 10;      // padding around readout + meter
-    static final int READOUT_GAP = 4; // between the readout and the meter
+    static final int BAR = 16;       // width of each channel's bar (Bitwig: 9; dev.2's 25 was too big)
+    static final int GAP = 4;        // gap between the bars (Bitwig: 1)
+    static final long HEIGHT = 56;   // meter height (Bitwig: 41; dev.2's 127 ran off the panel)
+    static final int PAD = 10;       // padding around the meter
+    static final long HOLD_MS = 1000;
 
-    private static final ThreadLocal<OFA> building = new ThreadLocal<>();
+    private static final iok TEXT = iok.cfM(170, 170, 170);
+    private static final iok HOT = iok.cfM(235, 80, 60);
+
+    /** Per meter item: its meter widget and readout state. UI thread only. */
+    static final class Item {
+        avo meter; dnF padded;
+        double heldDb = Double.NEGATIVE_INFINITY; long heldAt; String text = "";
+    }
+    private static final Map<sxY, Item> items = new WeakHashMap<>();
+    private static final ThreadLocal<sxY> building = new ThreadLocal<>();
     private static volatile boolean loggedBuilt, loggedPaint, loggedFail;
 
     private Meters() {}
 
     @Hook(id = "meter-item-start", target = sxY.class, method = "MRY(LOFA;I)V", at = At.ENTRY)
-    public static void start(@This sxY item, @Arg(0) OFA meter) { building.set(meter); }
+    public static void start(@This sxY item, @Arg(0) OFA meter) { building.set(item); }
 
-    /** Bitwig puts its meter at the bottom of the item: put a padded [readout, smaller meter] column there instead. */
-    @Hook(id = "meter-column", target = sxY.class, method = "MRY(LOFA;I)V",
+    /** Bitwig puts its meter at the bottom of the item: the resized meter, padded, with a fixed height, instead. */
+    @Hook(id = "meter-bottom", target = sxY.class, method = "MRY(LOFA;I)V",
           at = At.REPLACE_CALL, callOwner = dYc.class, call = "Hnt(LdyC;)V", occurrence = 1)
-    public static void column(dYc box, dyC meterWidget) {
-        OFA meter = building.get();
+    public static void bottom(dYc box, dyC meterWidget) {
+        sxY item = building.get();
         building.remove();
         try {
-            if (meterWidget instanceof avo m) {
+            if (meterWidget instanceof avo m && item != null) {
                 m.FzB(BAR);
                 m.hUR(GAP);
                 m.MRY(new Sxr(HEIGHT));
-                Readout readout = new Readout(meter);
-                dWb col = dWb.MRY(READOUT_GAP, readout, m);
-                box.Hnt(dnF.cfM(col, PAD, PAD, PAD, PAD));
+                dnF padded = dnF.cfM(m, PAD, PAD, PAD, PAD);
+                padded.MRY(new Sxr(HEIGHT + 2L * PAD));
+                Item it = new Item(); it.meter = m; it.padded = padded;
+                synchronized (items) { items.put(item, it); }
+                box.Hnt(padded);
+                Ticker.start();
                 if (!loggedBuilt) { loggedBuilt = true; MOD.log("output meter built: bars " + BAR + ", gap " + GAP + ", height " + HEIGHT + ", padding " + PAD); }
                 return;
             }
-        } catch (Throwable t) { fail("meter column", t); }
+        } catch (Throwable t) { fail("meter", t); }
         box.Hnt(meterWidget); // as Bitwig had it
     }
 
-    /** Once: the sizes Bitwig actually gave the item and its parts (for matching the mock). */
-    @Hook(id = "meter-sizes", target = sxY.class, method = "Hnt(Lcom/bitwig/graphics/SYo;)V", at = At.OVERRIDE_AFTER_SUPER)
+    /** After the item and its children paint: the dB text centred above the meter. */
+    @Hook(id = "meter-text", target = sxY.class, method = "Hnt(Lcom/bitwig/graphics/SYo;)V", at = At.OVERRIDE_AFTER_SUPER)
     public static void painted(@This sxY item, @Arg(0) com.bitwig.graphics.SYo g) {
-        if (loggedPaint) return;
+        Item it;
+        synchronized (items) { it = items.get(item); }
+        if (it == null) return;
         try {
-            if (item.Sxo() <= 0 || item.yiX() <= 0) return;
-            loggedPaint = true;
-            StringBuilder s = new StringBuilder("output meter painted: item ").append(size(item));
-            for (Object o : item.lYc(dve.class).toList()) {
-                dve d = (dve) o;
-                if (d instanceof Readout || d instanceof avo) s.append(", ").append(d instanceof Readout ? "readout " : "meter ").append(size(d));
+            com.bitwig.base.geom.OLR ir = item.ihs(), mr = it.meter.ihs();
+            if (!loggedPaint && item.Sxo() > 0) {
+                loggedPaint = true;
+                MOD.log("output meter painted: item " + size(item) + ", padded " + size(it.padded) + ", meter " + size(it.meter));
             }
-            MOD.log(s.toString());
-        } catch (Throwable t) { fail("sizes", t); }
+            if (ir == null || mr == null || it.text.isEmpty() || it.meter.Sxo() <= 0) return;
+            com.bitwig.graphics.Hpk f = font(item);
+            if (f != null) g.cfM(f);
+            double w = g.cfM(it.text).Hnt();
+            double x = mr.FzB() - ir.FzB() + (it.meter.Sxo() - w) / 2;
+            double y = mr.hUR() - ir.hUR() - 6; // baseline just above the meter
+            g.cfM(x, y, it.text, it.heldDb > -0.05 ? HOT : TEXT);
+        } catch (Throwable t) { fail("text", t); }
+    }
+
+    /** UI thread: each item's held peak, repainting the item when its text changes. */
+    static void tick() {
+        Map.Entry<?, ?>[] all;
+        synchronized (items) { all = items.entrySet().toArray(new Map.Entry<?, ?>[0]); }
+        long now = System.currentTimeMillis();
+        for (Map.Entry<?, ?> e : all) {
+            sxY item = (sxY) e.getKey(); Item it = (Item) e.getValue();
+            if (item == null || it.meter.Sxo() <= 0) continue;
+            double db = peakDb(item.SQN());
+            if (db >= it.heldDb || now - it.heldAt > HOLD_MS) { it.heldDb = db; it.heldAt = now; }
+            String t = Double.isInfinite(it.heldDb) || it.heldDb < -99 ? "-inf" : String.format(Locale.ROOT, "%.1f", it.heldDb);
+            if (!t.equals(it.text)) { it.text = t; item.jbi(); }
+        }
+    }
+
+    /** The loudest channel's peak now, dB: the meter's channels (xSo), the larger of their two values. */
+    static double peakDb(OFA meter) {
+        double a = 0;
+        try {
+            Object m = meter == null ? null : meter.cfM();
+            if (m instanceof bitwig.obf.USG u && u.FzB() != null)
+                for (Object o : u.FzB())
+                    if (o instanceof bitwig.obf.xSo c) a = Math.max(a, Math.max(c.IwV(), c.cfM()));
+        } catch (Throwable ignored) {}
+        return a <= 1e-6 ? Double.NEGATIVE_INFINITY : 20 * Math.log10(a);
+    }
+
+    private static com.bitwig.graphics.Hpk font(dve w) {
+        try { return w.kH_().cfM(w.jk_().Ai().cfM("Default"), w); } catch (Throwable t) { return null; }
     }
 
     static String size(dve w) {
+        if (w == null) return "none";
         com.bitwig.base.geom.OLR r = w.ihs();
         return (long) w.Sxo() + "x" + (long) w.yiX() + (r == null ? "" : " @" + (long) r.FzB() + "," + (long) r.hUR());
     }
 
     static void fail(String what, Throwable t) {
         if (!loggedFail) { loggedFail = true; MOD.log(what + " failed", t); }
+    }
+
+    /** ~15 times a second, on Bitwig's UI thread, while any meter item exists. */
+    static final class Ticker {
+        private static ScheduledExecutorService timer;
+        private static volatile boolean queued;
+
+        static synchronized void start() {
+            if (timer != null) return;
+            timer = Executors.newSingleThreadScheduledExecutor(r -> { Thread t = new Thread(r, "cimm-device-meter-readouts"); t.setDaemon(true); return t; });
+            timer.scheduleAtFixedRate(Ticker::run, 66, 66, TimeUnit.MILLISECONDS);
+        }
+
+        private static void run() {
+            if (queued) return;
+            queued = true;
+            try {
+                CHR.Grk().asyncExec(() -> { queued = false; try { tick(); } catch (Throwable t) { fail("tick", t); } });
+            } catch (Throwable t) { queued = false; }
+        }
     }
 }

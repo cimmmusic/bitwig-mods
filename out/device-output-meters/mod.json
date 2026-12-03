@@ -4,7 +4,7 @@
     "id": "device-output-meters",
     "name": "Devices: Output Meters",
     "area": "Devices",
-    "version": "0.1.0-dev.3",
+    "version": "0.1.0-dev.4",
     "author": "Cimm",
     "description": "A peak meter with a dB readout after every device in a device chain, showing that device's own output (not the channel's). Uses Bitwig's own per-device meters.",
     "documentation": "readme"
@@ -46,24 +46,6 @@
       "owner": "dYc",
       "name": "Hnt",
       "descriptor": "(Ldve;)V"
-    },
-    "dve.init": {
-      "kind": "method",
-      "owner": "dve",
-      "name": "<init>",
-      "descriptor": "()V"
-    },
-    "dve.iA_": {
-      "kind": "method",
-      "owner": "dve",
-      "name": "iA_",
-      "descriptor": "()V"
-    },
-    "dve.iz_": {
-      "kind": "method",
-      "owner": "dve",
-      "name": "iz_",
-      "descriptor": "()V"
     }
   },
   "hooks": [
@@ -81,7 +63,7 @@
       }
     },
     {
-      "id": "meter-column",
+      "id": "meter-bottom",
       "target": "com.bitwig.flt.widget.core.device.sxY.MRY",
       "transform": "REPLACE_INVOKE",
       "match": {
@@ -90,13 +72,13 @@
         "occurrence": 1
       },
       "bridge": {
-        "method": "column",
+        "method": "bottom",
         "descriptor": "(LdYc;LdyC;)V",
         "args": []
       }
     },
     {
-      "id": "meter-sizes",
+      "id": "meter-text",
       "target": "com.bitwig.flt.widget.core.device.sxY",
       "transform": "ADD_METHOD",
       "method": {
@@ -116,10 +98,7 @@
     }
   ],
   "opens": [
-    "dYc.Hnt-2",
-    "dve.iA_",
-    "dve.init",
-    "dve.iz_"
+    "dYc.Hnt-2"
   ],
   "resources": {
     "readme": {
