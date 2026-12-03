@@ -41,7 +41,7 @@ public final class Meters {
     static final int BAR = 16;       // width of each channel's bar (Bitwig: 9; dev.2's 25 was too big)
     static final int GAP = 4;        // gap between the bars (Bitwig: 1)
     static final long HEIGHT = 56;   // meter height (Bitwig: 41; dev.2's 127 ran off the panel)
-    static final int PAD = 10;       // padding around the meter
+    static final int PAD = 12;       // padding around the item (Bitwig: 0, 0, 6, 6)
     static final long HOLD_MS = 1000;
 
     private static final iok TEXT = iok.cfM(170, 170, 170);
@@ -49,7 +49,7 @@ public final class Meters {
 
     /** Per meter item: its meter widget and readout state. UI thread only. */
     static final class Item {
-        avo meter; dnF padded;
+        avo meter;
         double heldDb = Double.NEGATIVE_INFINITY; long heldAt; String text = "";
     }
     private static final Map<sxY, Item> items = new WeakHashMap<>();
@@ -61,7 +61,7 @@ public final class Meters {
     @Hook(id = "meter-item-start", target = sxY.class, method = "MRY(LOFA;I)V", at = At.ENTRY)
     public static void start(@This sxY item, @Arg(0) OFA meter) { building.set(item); }
 
-    /** Bitwig puts its meter at the bottom of the item: the resized meter, padded, with a fixed height, instead. */
+    /** Bitwig puts its meter at the bottom of the item: resized, still straight in that slot (wrapping it hides it). */
     @Hook(id = "meter-bottom", target = sxY.class, method = "MRY(LOFA;I)V",
           at = At.REPLACE_CALL, callOwner = dYc.class, call = "Hnt(LdyC;)V", occurrence = 1)
     public static void bottom(dYc box, dyC meterWidget) {
@@ -72,17 +72,20 @@ public final class Meters {
                 m.FzB(BAR);
                 m.hUR(GAP);
                 m.MRY(new Sxr(HEIGHT));
-                dnF padded = dnF.cfM(m, PAD, PAD, PAD, PAD);
-                padded.MRY(new Sxr(HEIGHT + 2L * PAD));
-                Item it = new Item(); it.meter = m; it.padded = padded;
+                Item it = new Item(); it.meter = m;
                 synchronized (items) { items.put(item, it); }
-                box.Hnt(padded);
                 Ticker.start();
                 if (!loggedBuilt) { loggedBuilt = true; MOD.log("output meter built: bars " + BAR + ", gap " + GAP + ", height " + HEIGHT + ", padding " + PAD); }
-                return;
             }
         } catch (Throwable t) { fail("meter", t); }
-        box.Hnt(meterWidget); // as Bitwig had it
+        box.Hnt(meterWidget);
+    }
+
+    /** The item's own padding (Bitwig: 0, 0, 6, 6): more of it, on every side. */
+    @Hook(id = "meter-padding", target = sxY.class, method = "MRY(LOFA;I)V",
+          at = At.REPLACE_CALL, callOwner = dnF.class, call = "cfM(Ldve;IIII)LdnF;", occurrence = 2)
+    public static dnF padding(dve content, int a, int b, int c, int d) {
+        return dnF.cfM(content, Math.max(a, PAD), Math.max(b, PAD), Math.max(c, PAD), Math.max(d, PAD));
     }
 
     /** After the item and its children paint: the dB text centred above the meter. */
@@ -95,7 +98,7 @@ public final class Meters {
             com.bitwig.base.geom.OLR ir = item.ihs(), mr = it.meter.ihs();
             if (!loggedPaint && item.Sxo() > 0) {
                 loggedPaint = true;
-                MOD.log("output meter painted: item " + size(item) + ", padded " + size(it.padded) + ", meter " + size(it.meter));
+                MOD.log("output meter painted: item " + size(item) + ", meter " + size(it.meter));
             }
             if (ir == null || mr == null || it.text.isEmpty() || it.meter.Sxo() <= 0) return;
             com.bitwig.graphics.Hpk f = font(item);

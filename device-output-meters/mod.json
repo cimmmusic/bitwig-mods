@@ -4,7 +4,7 @@
     "id": "device-output-meters",
     "name": "Devices: Output Meters",
     "area": "Devices",
-    "version": "0.1.0-dev.4",
+    "version": "0.1.0-dev.5",
     "author": "Cimm",
     "description": "A peak meter with a dB readout after every device in a device chain, showing that device's own output (not the channel's). Uses Bitwig's own per-device meters.",
     "documentation": "readme"
