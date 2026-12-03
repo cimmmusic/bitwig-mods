@@ -42,7 +42,6 @@ public final class Meters {
     static final int GAP = 4;        // gap between the bars (Bitwig: 1)
     static final long HEIGHT = 56;   // meter height (Bitwig: 41; dev.2's 127 ran off the panel)
     static final int PAD = 12;       // padding around the item (Bitwig: 0, 0, 6, 6)
-    static final long HOLD_MS = 1000;
 
     private static final iok TEXT = iok.cfM(170, 170, 170);
     private static final iok HOT = iok.cfM(235, 80, 60);
@@ -110,7 +109,14 @@ public final class Meters {
         } catch (Throwable t) { fail("text", t); }
     }
 
-    /** UI thread: each item's held peak, repainting the item when its text changes. */
+    /** After a settings change: every readout starts again from the current level. */
+    static void resetHolds() {
+        CHR.Grk().asyncExec(() -> {
+            synchronized (items) { for (Item it : items.values()) { it.heldDb = Double.NEGATIVE_INFINITY; it.heldAt = 0; } }
+        });
+    }
+
+    /** UI thread: each item's held level, repainting the item when its text changes. */
     static void tick() {
         Map.Entry<?, ?>[] all;
         synchronized (items) { all = items.entrySet().toArray(new Map.Entry<?, ?>[0]); }
@@ -118,21 +124,24 @@ public final class Meters {
         for (Map.Entry<?, ?> e : all) {
             sxY item = (sxY) e.getKey(); Item it = (Item) e.getValue();
             if (item == null || it.meter.Sxo() <= 0) continue;
-            double db = peakDb(item.SQN());
-            if (db >= it.heldDb || now - it.heldAt > HOLD_MS) { it.heldDb = db; it.heldAt = now; }
+            double db = levelDb(item.SQN(), MeterSettings.rms());
+            if (db >= it.heldDb || now - it.heldAt >= MeterSettings.holdMs()) { it.heldDb = db; it.heldAt = now; }
             String t = Double.isInfinite(it.heldDb) || it.heldDb < -99 ? "-inf" : String.format(Locale.ROOT, "%.1f", it.heldDb);
             if (!t.equals(it.text)) { it.text = t; item.jbi(); }
         }
     }
 
-    /** The loudest channel's peak now, dB: the meter's channels (xSo), the larger of their two values. */
-    static double peakDb(OFA meter) {
+    /**
+     * The loudest channel's level now, dB. Each of the meter's channels (xSo) holds a peak and an RMS value; the peak
+     * is always the larger, the RMS the smaller.
+     */
+    static double levelDb(OFA meter, boolean rms) {
         double a = 0;
         try {
             Object m = meter == null ? null : meter.cfM();
             if (m instanceof bitwig.obf.USG u && u.FzB() != null)
                 for (Object o : u.FzB())
-                    if (o instanceof bitwig.obf.xSo c) a = Math.max(a, Math.max(c.IwV(), c.cfM()));
+                    if (o instanceof bitwig.obf.xSo c) a = Math.max(a, rms ? Math.min(c.IwV(), c.cfM()) : Math.max(c.IwV(), c.cfM()));
         } catch (Throwable ignored) {}
         return a <= 1e-6 ? Double.NEGATIVE_INFINITY : 20 * Math.log10(a);
     }
