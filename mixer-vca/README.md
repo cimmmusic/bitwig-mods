@@ -21,4 +21,4 @@ VCA faders for Bitwig: one fader that moves a set of channels' faders together, 
 
 - Deleting the VCA track ends the VCA; the members keep their current levels.
 - A member's own volume automation wins over the VCA while it plays.
-- Built for Bitwig Studio 6.1.4 on macOS.
+- Built for Bitwig Studio 6.1.4; works on 6.1.4, 6.1.7 and 6.1.10 (macOS). Bitwig 6.1.10 needs Patchbay's [6.1.10 map pack](https://github.com/shaboogen-dev/Patchbay/releases/download/0.36.0-dev.17/patchbay-map-macos-6.1.10-2.0.0-dev.14.zip) (add it on Patchbay's Maps page with **Import Map…**).
