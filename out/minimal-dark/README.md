@@ -127,7 +127,7 @@ Everything lives in **Settings › Mods**, in the sections starting with **"Mini
 
 ## Good to know
 
-- **macOS**, built for Bitwig Studio **6.1.4 and 6.1.7** (BML adapts it on load). **Windows:** it should load (since 0.1.0-dev.11) but hasn't been tested there yet; menus stay square and popups don't fade in on Windows. Reports welcome!
+- **macOS**, built for Bitwig Studio **6.1.4**, works on **6.1.4, 6.1.7 and 6.1.10** (BML adapts it on load; 6.1.10 needs Patchbay's [6.1.10 map pack](https://github.com/shaboogen-dev/Patchbay/releases/download/0.36.0-dev.17/patchbay-map-macos-6.1.10-2.0.0-dev.14.zip)). **Windows:** it should load (since 0.1.0-dev.11) but hasn't been tested there yet; menus stay square and popups don't fade in on Windows. Reports welcome!
 - Some changes need a **restart** (marked *(restart)* in Settings). Background, highlight and menu changes apply live.
 - If something looks off, Bitwig's log (`~/Library/Logs/Bitwig/BitwigStudio.log`) has a `[minimal-dark]` line for each part as it kicks in. Send it over! 📬
 
