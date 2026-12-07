@@ -196,4 +196,4 @@ Give your mixer X-ray vision. Device Mini Panels puts a tiny picture of **16 dev
 - Curves follow the knobs, not the audio passing through. De-Esser and Transient Control show what they can do rather than what they're doing at that moment.
 - Over's waveform is the channel's output level.
 - Collapse choices last for the current session.
-- Built for Bitwig Studio 6.1.4 / 6.1.7
+- Built for Bitwig Studio 6.1.4; works on 6.1.4, 6.1.7 and 6.1.10 (macOS). Bitwig 6.1.10 needs Patchbay's [6.1.10 map pack](https://github.com/shaboogen-dev/Patchbay/releases/download/0.36.0-dev.17/patchbay-map-macos-6.1.10-2.0.0-dev.14.zip) (add it on Patchbay's Maps page with **Import Map…**).
