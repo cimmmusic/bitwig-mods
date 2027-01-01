@@ -5,6 +5,8 @@ Keep chosen channels in view while you scroll: handy for VCAs, buses or a refere
 ## Pinning
 
 - Right-click a track (or several selected tracks) and choose Pin Channel. Unpin Channel takes it out again.
+- Group tracks can be pinned too (Pin Group / Unpin Group). That holds the group's own line; pin the tracks inside as well to hold those.
+- If the Master track's menu runs off the screen, pin it from the Mix view.
 - Pins are remembered between sessions.
 
 ## Arranger

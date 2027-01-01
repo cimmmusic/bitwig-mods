@@ -4,7 +4,8 @@ import bitwig.obf.buQ; // a per-track row widget (arranger header row, clip laun
 import bitwig.obf.dTA; // a vertically scrolling view (each arranger column has one: headers, launcher, timeline)
 import bitwig.obf.dve; // a widget
 import bitwig.obf.iok; // a colour
-import bitwig.obf.xJo; // a track
+import com.bitwig.flt.document.core.master.zwV; // a channel as the arranger lists it: a track or a group
+import com.bitwig.flt.document.core.master.ruS; // a group track
 import bml.api.Arg;
 import bml.api.At;
 import bml.api.Hook;
@@ -392,6 +393,28 @@ public final class Sticky {
         }
     }
 
+    /** A group's internal master channel → the group: part of the group's row (the launcher) belongs to that. */
+    private static final Map<Object, zwV> groupMasters = new WeakHashMap<>();
+
+    /** The track a row belongs to, as the track list knows it (null if it isn't a track's row). */
+    private static zwV owner(buQ row) {
+        Object o = row.ELS();
+        if (o instanceof ruS group && group.JJY() != null) groupMasters.put(group.JJY(), group);
+        zwV group = o == null ? null : groupMasters.get(o);
+        return group != null ? group : o instanceof zwV t ? t : null;
+    }
+
+    /** The top part of a group's row widget: the first of the two stacked parts inside its full-size wrappers. */
+    private static dve header(dve row) {
+        for (dve w = row; w.Wby() > 0; ) {
+            dve first = w.n_(0);
+            if (first.yiX() < w.yiX() && first.qTC() == 0 && w.Wby() > 1) return first;
+            if (first.yiX() != w.yiX()) break;
+            w = first;
+        }
+        return row; // folded: the row is only its own line
+    }
+
     /** The view's rows of pinned tracks, outermost row per track (rows nest: a header row holds a header), top first. */
     private static List<dve> rows(dTA view) {
         Rows c = cache.computeIfAbsent(view, k -> new Rows());
@@ -401,17 +424,20 @@ public final class Sticky {
         List<dve> out = new ArrayList<>();
         c.owners = new java.util.HashMap<>();
         List<?> all = view.lYc(buQ.class).toList();
+        for (Object o : all) try { owner((buQ) o); } catch (Throwable ignored) {}
         for (Object o : all) {
             buQ row = (buQ) o;
-            xJo t;
-            try { t = row.ELS() instanceof xJo x ? x : null; } catch (Throwable e) { t = null; }
+            zwV t;
+            try { t = owner(row); } catch (Throwable e) { t = null; }
             if (t == null || !Pins.isPinned(t)) continue;
             boolean nested = false;
-            xJo own = t;
-            for (dve p = row.RbC(); p != null && p != view; p = p.RbC()) if (p instanceof buQ outer && outer.ELS() == own) { nested = true; break; }
+            zwV own = t;
+            for (dve p = row.RbC(); p != null && p != view; p = p.RbC()) if (p instanceof buQ outer && owner(outer) == own) { nested = true; break; }
             if (nested) continue;
-            c.owners.put(row, t);
-            out.add(row);
+            // A group's row widget holds its tracks too; only its own line is pinned (pin the tracks to hold them).
+            dve piece = row.ELS() instanceof ruS ? header(row) : row;
+            c.owners.put(piece, t);
+            out.add(piece);
         }
         out.sort((a, b) -> {
             try { return Long.compare(a.ihs().hUR(), b.ihs().hUR()); } catch (Throwable e) { return 0; }
