@@ -18,7 +18,7 @@ import java.util.WeakHashMap;
 
 /**
  * Frozen rows, like Excel's Freeze Panes: a pinned track's row stays in its place in the list, and once you scroll
- * past it, it sticks to the top edge while the other tracks slide under it.
+ * past it, it sticks to the top edge (or, while it is still further down, to the bottom edge).
  *
  * Every arranger column scrolls in its own dTA view, and every track is one row widget (buQ, ELS() = its track) at the
  * same height in each column. After a dTA view paints, the rows of pinned tracks that have scrolled above its top edge
@@ -64,36 +64,28 @@ public final class Sticky {
             }
             double stack = 0;
             List<Slot> slots = new ArrayList<>();
+            List<List<buQ>> notAbove = new ArrayList<>();
+            // Top edge: in list order, each row that has scrolled above the stack so far.
             for (List<buQ> pieces : byTrack.values()) {
-                double top = Double.MAX_VALUE, h = 0;
-                for (buQ p : pieces) {
-                    com.bitwig.base.geom.OLR r = p.ihs();
-                    if (r == null) continue;
-                    top = Math.min(top, r.hUR() - vy);
-                    h = Math.max(h, p.yiX());
-                }
-                if (h <= 0 || top >= stack) { stack = Math.max(stack, 0); continue; } // still in view where it is
-                g.qoU();
-                try {
-                    g.MRY(0, stack, vw, h); g.lYc();            // clip to the frozen slot
-                    g.Hnt(BG); g.MRY(0, stack, vw, h); g.wGc(); // cover what scrolled under it
-                } finally { g.ucQ(); }
-                for (buQ p : pieces) {
-                    com.bitwig.base.geom.OLR r = p.ihs();
-                    if (r == null) continue;
-                    double x = r.FzB() - vx, dy = (r.hUR() - vy) - top; // keep each piece's place within the row
-                    slots.add(new Slot(p, x, stack + dy, p.Sxo(), p.yiX(), stack, h));
-                    g.qoU();
-                    try {
-                        g.MRY(0, stack, vw, h); g.lYc();
-                        g.FzB(x, stack + dy);
-                        p.Hnt(g);
-                    } finally { g.ucQ(); }
-                }
+                double top = topOf(pieces, vy), h = heightOf(pieces);
+                if (h <= 0) continue;
+                if (top >= stack) { notAbove.add(pieces); continue; } // still in view where it is, or below
+                draw(g, pieces, stack, top, h, vx, vy, vw, slots);
                 g.Hnt(SHADOW); g.MRY(0, stack + h, vw, GAP); g.wGc(); // the separator under it, as between Bitwig's rows
                 stack += h + GAP;
             }
-            boolean frozenNow = stack > 0;
+            // Bottom edge: the mirror image, lowest row first, each one that has dropped below the stack so far.
+            double viewH = view.yiX(), bottom = 0;
+            for (int i = notAbove.size() - 1; i >= 0; i--) {
+                List<buQ> pieces = notAbove.get(i);
+                double top = topOf(pieces, vy), h = heightOf(pieces), at = viewH - bottom - h;
+                if (top <= at) continue;                 // fits where it is
+                if (h > viewH / 2 || at < stack) continue; // too tall to hold, or no room left under the top rows
+                draw(g, pieces, at, top, h, vx, vy, vw, slots);
+                g.Hnt(SHADOW); g.MRY(0, at - GAP, vw, GAP); g.wGc(); // the separator above it
+                bottom += h + GAP;
+            }
+            boolean frozenNow = !slots.isEmpty();
             clear(view);
             if (!slots.isEmpty()) frozenSlots.put(view, slots);
             for (Slot sl : slots) frozenRows.put(sl.row, view);
@@ -101,15 +93,49 @@ public final class Sticky {
             if (c != null) c.frozen = frozenNow;
             if (frozenNow && seen.add(view.getClass().getSimpleName() + ":" + rows.get(0).getClass().getSimpleName() + ":" + (long) vw))
                 Pins.MOD.log("frozen in " + (long) vw + "-wide view: rows " + rows.stream().map(r -> r.getClass().getSimpleName() + " " + (long) r.Sxo() + "x" + (long) r.yiX()).toList());
-            if (!logged && stack > 0) { logged = true; Pins.MOD.log("frozen rows: " + rows.size() + " pinned row(s) in a " + view.getClass().getSimpleName() + " " + (long) vw + "x" + (long) view.yiX()); }
+            if (!logged && frozenNow) { logged = true; Pins.MOD.log("frozen rows: " + rows.size() + " pinned row(s) in a " + view.getClass().getSimpleName() + " " + (long) vw + "x" + (long) view.yiX()); }
         } catch (Throwable t) {
             if (!loggedFail) { loggedFail = true; Pins.MOD.log("frozen rows failed", t); }
         }
     }
 
+    private static double topOf(List<buQ> pieces, double vy) {
+        double top = Double.MAX_VALUE;
+        for (buQ p : pieces) { com.bitwig.base.geom.OLR r = p.ihs(); if (r != null) top = Math.min(top, r.hUR() - vy); }
+        return top;
+    }
+
+    private static double heightOf(List<buQ> pieces) {
+        double h = 0;
+        for (buQ p : pieces) if (p.ihs() != null) h = Math.max(h, p.yiX());
+        return h;
+    }
+
+    /** Paints a track's row pieces into the slot at y = at (their real top is rowTop) and records them for clicks. */
+    private static void draw(com.bitwig.graphics.SYo g, List<buQ> pieces, double at, double rowTop, double h,
+                             double vx, double vy, double vw, List<Slot> slots) {
+        g.qoU();
+        try {
+            g.MRY(0, at, vw, h); g.lYc();            // clip to the slot
+            g.Hnt(BG); g.MRY(0, at, vw, h); g.wGc(); // cover what scrolled under it
+        } finally { g.ucQ(); }
+        for (buQ p : pieces) {
+            com.bitwig.base.geom.OLR r = p.ihs();
+            if (r == null) continue;
+            double x = r.FzB() - vx, dy = (r.hUR() - vy) - rowTop; // keep each piece's place within the row
+            slots.add(new Slot(p, x, at + dy, p.Sxo(), p.yiX(), at, h));
+            g.qoU();
+            try {
+                g.MRY(0, at, vw, h); g.lYc();
+                g.FzB(x, at + dy);
+                p.Hnt(g);
+            } finally { g.ucQ(); }
+        }
+    }
+
     /** A piece of a frozen row as drawn: where (view coordinates) and the slot it sits in. */
     private record Slot(buQ row, double x, double y, double w, double h, double slotTop, double slotH) {}
-    /** Per view: what is frozen at its top right now (from its last paint). UI thread only. */
+    /** Per view: what is frozen at its top or bottom right now (from its last paint). UI thread only. */
     private static final Map<dTA, List<Slot>> frozenSlots = new WeakHashMap<>();
     /** Frozen row → its view, for repaints. */
     private static final Map<dve, dTA> frozenRows = new WeakHashMap<>();

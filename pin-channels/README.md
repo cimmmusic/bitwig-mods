@@ -9,7 +9,7 @@ Keep chosen channels in view while you scroll: handy for VCAs, buses or a refere
 
 ## Arranger
 
-- Pinned tracks freeze like rows in a spreadsheet: a pinned track stays where it is until you scroll past it, then it sticks to the top edge while the other tracks scroll underneath.
+- Pinned tracks freeze like rows in a spreadsheet: a pinned track stays where it is until you scroll past it, then it sticks to the top edge while the other tracks scroll underneath. While it is still further down the list, it sticks to the bottom edge.
 - The whole row is frozen: track header, clip launcher and lanes. Several pinned tracks stack in their track order.
 - Frozen rows work as normal: click, select, mute, solo and drag the volume.
 
