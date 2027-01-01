@@ -22,7 +22,8 @@ import java.util.WeakHashMap;
  *
  * Every arranger column scrolls in its own dTA view, and every track is one row widget (buQ, ELS() = its track) at the
  * same height in each column. After a dTA view paints, the rows of pinned tracks that have scrolled above its top edge
- * are painted again at the top, stacked in list order, with a thin shadow line under them.
+ * are painted again at the top, stacked in list order, with a thin shadow line under them (and the same, mirrored,
+ * at the bottom for rows still further down).
  */
 public final class Sticky {
     private Sticky() {}
@@ -35,15 +36,29 @@ public final class Sticky {
 
     /** Per view: its pinned-track rows (refreshed every 300 ms, so painting stays cheap). */
     private static final Map<dTA, Rows> cache = new WeakHashMap<>();
-    private static final class Rows { long at; int version = -1; List<buQ> rows = List.of(); double lastTop = Double.NaN; boolean frozen; }
+    private static final class Rows { long at; int version = -1; List<dve> rows = List.of(); double lastTop = Double.NaN; boolean frozen; long layout; Map<dve, Object> owners = new java.util.HashMap<>(); }
     private static boolean logged, loggedFail;
     private static final java.util.Set<String> seen = new java.util.HashSet<>();
 
+    /** Every column view painted so far: a pin or unpin repaints them all. */
+    private static final Map<dTA, Boolean> views = new WeakHashMap<>();
+
+    /** A column that nothing else redraws (the timeline) would keep the old frozen copy, and take clicks for it. */
+    static void repaintAll() {
+        for (dTA view : new ArrayList<>(views.keySet())) {
+            try { view.jbi(); } catch (Throwable ignored) {} // a view that has gone
+        }
+    }
+
     @Hook(id = "frozen-rows", target = dTA.class, method = "Hnt(Lcom/bitwig/graphics/SYo;)V", at = At.OVERRIDE_AFTER_SUPER)
     public static void paint(@This dTA view, @Arg(0) com.bitwig.graphics.SYo g) {
-        if (!Pins.any()) { clear(view); return; }
+        views.put(view, true);
+        // Only the view that really scrolls freezes rows. Views nest (the timeline's scroller sits under its ruler
+        // inside another dTA), and a second copy at the outer view's top would be higher than the header's.
+        if (!Pins.any() || view.Wby() == 0 || view.n_(0).yiX() <= view.yiX()) { clear(view); return; }
+        painting++;
         try {
-            List<buQ> rows = rows(view);
+            List<dve> rows = rows(view);
             if (rows.isEmpty()) { clear(view); return; }
             com.bitwig.base.geom.OLR v = view.ihs();
             if (v == null) return;
@@ -56,32 +71,32 @@ public final class Sticky {
             if (c != null) c.lastTop = firstTop;
             // A track's row can be several pieces side by side (the clip launcher: a 50-wide strip, the slots, another
             // strip), so pieces of the same track share one frozen slot; the next track goes under the tallest piece.
-            java.util.LinkedHashMap<Object, List<buQ>> byTrack = new java.util.LinkedHashMap<>();
-            for (buQ row : rows) {
+            java.util.LinkedHashMap<Object, List<dve>> byTrack = new java.util.LinkedHashMap<>();
+            for (dve row : rows) {
                 Object t;
-                try { t = row.ELS(); } catch (Throwable e) { t = row; }
+                try { t = c.owners.get(row); } catch (Throwable e) { t = row; }
                 byTrack.computeIfAbsent(t, k -> new ArrayList<>()).add(row);
             }
             double stack = 0;
             List<Slot> slots = new ArrayList<>();
-            List<List<buQ>> notAbove = new ArrayList<>();
+            List<List<dve>> notAbove = new ArrayList<>();
             // Top edge: in list order, each row that has scrolled above the stack so far.
-            for (List<buQ> pieces : byTrack.values()) {
+            for (List<dve> pieces : byTrack.values()) {
                 double top = topOf(pieces, vy), h = heightOf(pieces);
                 if (h <= 0) continue;
                 if (top >= stack) { notAbove.add(pieces); continue; } // still in view where it is, or below
-                draw(g, pieces, stack, top, h, vx, vy, vw, slots);
+                draw(g, pieces, stack, top, h, vx, vy, vw, slots, view.n_(0));
                 g.Hnt(SHADOW); g.MRY(0, stack + h, vw, GAP); g.wGc(); // the separator under it, as between Bitwig's rows
                 stack += h + GAP;
             }
             // Bottom edge: the mirror image, lowest row first, each one that has dropped below the stack so far.
             double viewH = view.yiX(), bottom = 0;
             for (int i = notAbove.size() - 1; i >= 0; i--) {
-                List<buQ> pieces = notAbove.get(i);
+                List<dve> pieces = notAbove.get(i);
                 double top = topOf(pieces, vy), h = heightOf(pieces), at = viewH - bottom - h;
                 if (top <= at) continue;                 // fits where it is
                 if (h > viewH / 2 || at < stack) continue; // too tall to hold, or no room left under the top rows
-                draw(g, pieces, at, top, h, vx, vy, vw, slots);
+                draw(g, pieces, at, top, h, vx, vy, vw, slots, view.n_(0));
                 g.Hnt(SHADOW); g.MRY(0, at - GAP, vw, GAP); g.wGc(); // the separator above it
                 bottom += h + GAP;
             }
@@ -91,50 +106,66 @@ public final class Sticky {
             for (Slot sl : slots) frozenRows.put(sl.row, view);
             if (c != null && (moved && (frozenNow || c.frozen))) view.jbi(); // full repaint next frame
             if (c != null) c.frozen = frozenNow;
+            // Lanes can change height inside a pinned row (selecting one, row zoom) without the row changing size, and
+            // Bitwig then repaints only the columns it sees change: the others would keep the old copy.
+            long layout = 0;
+            for (Slot sl : slots) layout = layout(sl.row, 4, 31 * layout + Math.round(sl.slotTop));
+            if (c != null && layout != c.layout) { c.layout = layout; repaintAll(); }
             if (frozenNow && seen.add(view.getClass().getSimpleName() + ":" + rows.get(0).getClass().getSimpleName() + ":" + (long) vw))
                 Pins.MOD.log("frozen in " + (long) vw + "-wide view: rows " + rows.stream().map(r -> r.getClass().getSimpleName() + " " + (long) r.Sxo() + "x" + (long) r.yiX()).toList());
             if (!logged && frozenNow) { logged = true; Pins.MOD.log("frozen rows: " + rows.size() + " pinned row(s) in a " + view.getClass().getSimpleName() + " " + (long) vw + "x" + (long) view.yiX()); }
         } catch (Throwable t) {
             if (!loggedFail) { loggedFail = true; Pins.MOD.log("frozen rows failed", t); }
-        }
+        } finally { painting--; }
     }
 
-    private static double topOf(List<buQ> pieces, double vy) {
+    /** A hash of where a widget's parts sit vertically, a few levels down. */
+    private static long layout(dve w, int depth, long h) {
+        h = 31 * (31 * h + w.qTC()) + Math.round(w.yiX());
+        if (depth > 0) for (int i = 0; i < w.Wby(); i++) h = layout(w.n_(i), depth - 1, h);
+        return h;
+    }
+
+    private static int painting; // UI thread only
+
+    private static double topOf(List<dve> pieces, double vy) {
         double top = Double.MAX_VALUE;
-        for (buQ p : pieces) { com.bitwig.base.geom.OLR r = p.ihs(); if (r != null) top = Math.min(top, r.hUR() - vy); }
+        for (dve p : pieces) { com.bitwig.base.geom.OLR r = p.ihs(); if (r != null) top = Math.min(top, r.hUR() - vy); }
         return top;
     }
 
-    private static double heightOf(List<buQ> pieces) {
+    private static double heightOf(List<dve> pieces) {
         double h = 0;
-        for (buQ p : pieces) if (p.ihs() != null) h = Math.max(h, p.yiX());
+        for (dve p : pieces) if (p.ihs() != null) h = Math.max(h, p.yiX());
         return h;
     }
 
     /** Paints a track's row pieces into the slot at y = at (their real top is rowTop) and records them for clicks. */
-    private static void draw(com.bitwig.graphics.SYo g, List<buQ> pieces, double at, double rowTop, double h,
-                             double vx, double vy, double vw, List<Slot> slots) {
+    private static void draw(com.bitwig.graphics.SYo g, List<dve> pieces, double at, double rowTop, double h,
+                             double vx, double vy, double vw, List<Slot> slots, dve content) {
         g.qoU();
         try {
             g.MRY(0, at, vw, h); g.lYc();            // clip to the slot
             g.Hnt(BG); g.MRY(0, at, vw, h); g.wGc(); // cover what scrolled under it
         } finally { g.ucQ(); }
-        for (buQ p : pieces) {
+        for (dve p : pieces) {
             com.bitwig.base.geom.OLR r = p.ihs();
             if (r == null) continue;
             double x = r.FzB() - vx, dy = (r.hUR() - vy) - rowTop; // keep each piece's place within the row
             slots.add(new Slot(p, x, at + dy, p.Sxo(), p.yiX(), at, h));
-            g.qoU();
-            try {
-                g.MRY(0, at, vw, h); g.lYc();
-                g.FzB(x, at + dy);
-                p.Hnt(g);
-            } finally { g.ucQ(); }
         }
+        // The whole scrolled content again, shifted so this row lands in the slot: the row, and over it whatever Bitwig
+        // draws across rows (time selection, cursors, drop markers), in its usual order.
+        g.qoU();
+        try {
+            g.MRY(0, at, vw, h); g.lYc();
+            g.FzB(content.zab(), content.qTC() + at - rowTop);
+            content.Hnt(g);
+        } finally { g.ucQ(); }
     }
 
     /** A piece of a frozen row as drawn: where (view coordinates) and the slot it sits in. */
-    private record Slot(buQ row, double x, double y, double w, double h, double slotTop, double slotH) {}
+    private record Slot(dve row, double x, double y, double w, double h, double slotTop, double slotH) {}
     /** Per view: what is frozen at its top or bottom right now (from its last paint). UI thread only. */
     private static final Map<dTA, List<Slot>> frozenSlots = new WeakHashMap<>();
     /** Frozen row → its view, for repaints. */
@@ -145,119 +176,209 @@ public final class Sticky {
         if (old != null) for (Slot sl : old) frozenRows.remove(sl.row);
     }
 
-    // ---- clicks: a press on a frozen slot goes to the real (scrolled-away) row ----
-    private record Press(dve view, bitwig.obf.eoX button, double x, double y, bitwig.obf.eoW mods, int clicks) {}
-    private static final ThreadLocal<Press> press = new ThreadLocal<>();
+    // ---- pointer: for hit testing only, a frozen row sits where its copy is painted ----
+    // Bitwig finds what is under the pointer by walking down: parent.a_(x, y) names the child, then the point is
+    // moved by that child's position (qTC). Both calls are replaced in those loops, so clicks, hover and drags starting
+    // on the copy reach the real widgets, in their own coordinates. No widget is moved.
+    @Hook(id = "frozen-pick-main", target = bitwig.obf.enQ.class, method = "MRY(Ldve;DDLenU;LenU;LpCi;)Ljava/lang/Object;",
+          at = At.REPLACE_CALL, callOwner = dve.class, call = "a_(DDI)I", occurrence = 1)
+    public static int pick_main(dve parent, double x, double y, int start) { return pick(parent, x, y, start); }
 
-    /** Every press first reaches a container's capture handler (dtM.cfM); note where it landed for a view. */
-    @Hook(id = "frozen-press-at", target = dve.class, method = "cfM(LeoX;DDLeoW;I)LdrX;", at = At.ENTRY)
-    public static void pressAt(@This dve w, @Arg(0) bitwig.obf.eoX button, @Arg(1) double x, @Arg(2) double y,
-                               @Arg(3) bitwig.obf.eoW mods, @Arg(4) int clicks) {
-        if (w instanceof dTA view && frozenSlots.containsKey(view)) {
-            press.set(new Press(view, button, x, y, mods, clicks));
-            try { lastButton = button.name(); } catch (Throwable ignored) {}
-        }
-    }
+    @Hook(id = "frozen-top-main", target = bitwig.obf.enQ.class, method = "MRY(Ldve;DDLenU;LenU;LpCi;)Ljava/lang/Object;",
+          at = At.REPLACE_CALL, callOwner = dve.class, call = "qTC()J", occurrence = 1)
+    public static long top_main(dve child) { return pickedTop(child); }
 
-    /** …and if it is inside a frozen slot, the press goes to the frozen row's real widget, in its own coordinates. */
-    @Hook(id = "frozen-press", target = dve.class, method = "cfM(LeoX;DDLeoW;I)LdrX;", at = At.WRAP_RETURN)
-    public static bitwig.obf.drX pressed(@Return bitwig.obf.drX result, @This dve w) {
-        Press p = press.get();
-        if (p == null || p.view != w) return result;
-        press.remove();
+    @Hook(id = "frozen-pick-upb", target = bitwig.obf.enQ.class, method = "FzB(Ldve;DDLpCi;LpCi;)Ljava/lang/Object;",
+          at = At.REPLACE_CALL, callOwner = dve.class, call = "a_(DDI)I", occurrence = 1)
+    public static int pick_upb(dve parent, double x, double y, int start) { return pick(parent, x, y, start); }
+
+    @Hook(id = "frozen-top-upb", target = bitwig.obf.enQ.class, method = "FzB(Ldve;DDLpCi;LpCi;)Ljava/lang/Object;",
+          at = At.REPLACE_CALL, callOwner = dve.class, call = "qTC()J", occurrence = 1)
+    public static long top_upb(dve child) { return pickedTop(child); }
+
+    @Hook(id = "frozen-pick-fuu", target = bitwig.obf.enQ.class, method = "IwV(Ldve;DDLpCi;LpCi;)Ljava/lang/Object;",
+          at = At.REPLACE_CALL, callOwner = dve.class, call = "a_(DDI)I", occurrence = 1)
+    public static int pick_fuu(dve parent, double x, double y, int start) { return pick(parent, x, y, start); }
+
+    @Hook(id = "frozen-top-fuu", target = bitwig.obf.enQ.class, method = "IwV(Ldve;DDLpCi;LpCi;)Ljava/lang/Object;",
+          at = At.REPLACE_CALL, callOwner = dve.class, call = "qTC()J", occurrence = 1)
+    public static long top_fuu(dve child) { return pickedTop(child); }
+
+    @Hook(id = "frozen-pick-cym", target = bitwig.obf.enQ.class, method = "UNj(Ldve;DDLpCi;LpCi;)Ljava/lang/Object;",
+          at = At.REPLACE_CALL, callOwner = dve.class, call = "a_(DDI)I", occurrence = 1)
+    public static int pick_cym(dve parent, double x, double y, int start) { return pick(parent, x, y, start); }
+
+    @Hook(id = "frozen-top-cym", target = bitwig.obf.enQ.class, method = "UNj(Ldve;DDLpCi;LpCi;)Ljava/lang/Object;",
+          at = At.REPLACE_CALL, callOwner = dve.class, call = "qTC()J", occurrence = 1)
+    public static long top_cym(dve child) { return pickedTop(child); }
+
+    @Hook(id = "frozen-pick-cwy", target = dve.class, method = "eLY(DD)Ldve;",
+          at = At.REPLACE_CALL, callOwner = dve.class, call = "a_(DDI)I", occurrence = 1)
+    public static int pick_cwy(dve parent, double x, double y, int start) { return pick(parent, x, y, start); }
+
+    @Hook(id = "frozen-top-cwy", target = dve.class, method = "eLY(DD)Ldve;",
+          at = At.REPLACE_CALL, callOwner = dve.class, call = "qTC()J", occurrence = 1)
+    public static long top_cwy(dve child) { return pickedTop(child); }
+
+    @Hook(id = "frozen-pick-bytime", target = dve.class, method = "cfM(JJLjava/lang/Class;)Ljava/lang/Object;",
+          at = At.REPLACE_CALL, callOwner = dve.class, call = "a_(DDI)I", occurrence = 1)
+    public static int pick_bytime(dve parent, double x, double y, int start) { return pick(parent, x, y, start); }
+
+    @Hook(id = "frozen-top-bytime", target = dve.class, method = "cfM(JJLjava/lang/Class;)Ljava/lang/Object;",
+          at = At.REPLACE_CALL, callOwner = dve.class, call = "qTC()J", occurrence = 1)
+    public static long top_bytime(dve child) { return pickedTop(child); }
+
+    @Hook(id = "frozen-pick-byclass", target = dve.class, method = "cfM(DDLjava/lang/Class;)Ldve;",
+          at = At.REPLACE_CALL, callOwner = dve.class, call = "a_(DDI)I", occurrence = 1)
+    public static int pick_byclass(dve parent, double x, double y, int start) { return pick(parent, x, y, start); }
+
+    @Hook(id = "frozen-top-byclass", target = dve.class, method = "cfM(DDLjava/lang/Class;)Ldve;",
+          at = At.REPLACE_CALL, callOwner = dve.class, call = "qTC()J", occurrence = 1)
+    public static long top_byclass(dve child) { return pickedTop(child); }
+
+    // The second finder searches a rectangle around the pointer (automation points and other small targets) and reads
+    // each child's box.
+    @Hook(id = "frozen-box-1", target = bitwig.obf.enQ.class, method = "cfM(Ldve;Lcom/bitwig/base/geom/tfK;DDLcom/bitwig/base/geom/DoubleRectangle;LiNX;LenN;LenN;LpCi;)Ljava/lang/Object;",
+          at = At.REPLACE_CALL, callOwner = dve.class, call = "NGT()Lcom/bitwig/base/geom/tfK;", occurrence = 1)
+    public static com.bitwig.base.geom.tfK box1(dve child) { return box(child); }
+
+    @Hook(id = "frozen-box-2", target = bitwig.obf.enQ.class, method = "cfM(Ldve;Lcom/bitwig/base/geom/tfK;DDLcom/bitwig/base/geom/DoubleRectangle;LiNX;LenN;LenN;LpCi;)Ljava/lang/Object;",
+          at = At.REPLACE_CALL, callOwner = dve.class, call = "NGT()Lcom/bitwig/base/geom/tfK;", occurrence = 2)
+    public static com.bitwig.base.geom.tfK box2(dve child) { return box(child); }
+
+    // The third: every widget meeting a rectangle (which lanes a drag selection covers).
+    @Hook(id = "frozen-within-box-1", target = dve.class, method = "cfM(Lcom/bitwig/base/geom/tfK;Ljava/lang/Class;ZZZLjava/util/List;)V",
+          at = At.REPLACE_CALL, callOwner = dve.class, call = "NGT()Lcom/bitwig/base/geom/tfK;", occurrence = 1)
+    public static com.bitwig.base.geom.tfK withinBox1(dve child) { return box(child); }
+
+    @Hook(id = "frozen-within-top-1", target = dve.class, method = "cfM(Lcom/bitwig/base/geom/tfK;Ljava/lang/Class;ZZZLjava/util/List;)V",
+          at = At.REPLACE_CALL, callOwner = dve.class, call = "qTC()J", occurrence = 1)
+    public static long withinTop1(dve child) { return top(child); }
+
+    @Hook(id = "frozen-within-box-2", target = dve.class, method = "cfM(Lcom/bitwig/base/geom/tfK;Ljava/lang/Class;ZZZLjava/util/List;)V",
+          at = At.REPLACE_CALL, callOwner = dve.class, call = "NGT()Lcom/bitwig/base/geom/tfK;", occurrence = 2)
+    public static com.bitwig.base.geom.tfK withinBox2(dve child) { return box(child); }
+
+    @Hook(id = "frozen-within-top-2", target = dve.class, method = "cfM(Lcom/bitwig/base/geom/tfK;Ljava/lang/Class;ZZZLjava/util/List;)V",
+          at = At.REPLACE_CALL, callOwner = dve.class, call = "qTC()J", occurrence = 2)
+    public static long withinTop2(dve child) { return top(child); }
+
+    /** A widget's box for the rectangle search: a frozen row where it is painted, its containers stretched to reach
+     *  it, and whatever else lies under it with that band cut away. */
+    private static com.bitwig.base.geom.tfK box(dve child) {
+        com.bitwig.base.geom.tfK b = child.NGT();
+        if (frozenRows.isEmpty()) return b;
         try {
-            List<Slot> slots = frozenSlots.get((dTA) w);
-            if (slots == null) return result;
-            boolean inSlot = false;
-            for (Slot sl : slots) {
-                if (p.y < sl.slotTop || p.y >= sl.slotTop + sl.slotH) continue;
-                inSlot = true;
-                if (p.x >= sl.x && p.x < sl.x + sl.w && p.y >= sl.y && p.y < sl.y + sl.h) {
-                    bitwig.obf.drX d = deliver(sl.row, p.x - sl.x, p.y - sl.y, p);
-                    if (d != null) return d;
-                    if ("SELECTION".equals(p.button.name())) return new Select(sl.row, (dTA) w); // nothing took it: select the track
-                    return null;
+            if (frozenRows.containsKey(child)) return new com.bitwig.base.geom.tfK(b.FzB(), b.IwV() + delta(child), b.UNj(), b.hUR());
+            for (dve p = child.RbC(); p != null; p = p.RbC()) if (frozenRows.containsKey(p)) return b; // inside one
+            for (Map.Entry<dTA, List<Slot>> e : frozenSlots.entrySet()) {
+                dTA view = e.getKey();
+                double px = 0, py = 0;                       // the parent's place in this view
+                dve p = child.RbC();
+                for (; p != null && p != view; p = p.RbC()) { px += p.zab(); py += p.qTC(); }
+                if (p == null) continue;
+                long x = b.FzB(), y = b.IwV(), x2 = x + b.UNj(), y2 = y + b.hUR();
+                boolean holds = false;
+                for (Slot sl : e.getValue()) {
+                    dve q = sl.row;
+                    while (q != null && q != child) q = q.RbC();
+                    if (q == null) continue;
+                    holds = true;
+                    long sx = Math.round(sl.x - px), sy = Math.round(sl.y - py);
+                    x = Math.min(x, sx); y = Math.min(y, sy);
+                    x2 = Math.max(x2, sx + Math.round(sl.w)); y2 = Math.max(y2, sy + Math.round(sl.h));
                 }
+                if (!holds) for (Slot sl : e.getValue()) {
+                    long top = Math.round(sl.slotTop - py), end = Math.round(sl.slotTop + sl.slotH - py);
+                    if (y2 <= top || y >= end) continue;
+                    if (y >= top) y = Math.min(end, y2); else y2 = top;
+                }
+                return new com.bitwig.base.geom.tfK(x, y, x2 - x, y2 - y);
             }
-            if (inSlot) return null; // on a frozen slot but nothing there: not the hidden row underneath
-        } catch (Throwable t) { if (!loggedFail) { loggedFail = true; Pins.MOD.log("frozen row click failed", t); } }
-        return result;
+        } catch (Throwable t) { if (!loggedFail) { loggedFail = true; Pins.MOD.log("frozen row box failed", t); } }
+        return b;
     }
-    private static boolean loggedClick;
+
+    // Window bounds: what Bitwig converts coordinates with (presses, drags, popups). A frozen row and everything in it
+    // report where the copy is painted.
+    // ihs() reuses the local holding the widget, so it is noted on the way in (UI thread; ihs doesn't call itself).
+    private static dve asked;
+
+    @Hook(id = "frozen-window-bounds-of", target = dve.class, method = "ihs()Lcom/bitwig/base/geom/OLR;", at = At.ENTRY)
+    public static void boundsOf(@This dve w) { asked = w; }
+
+    @Hook(id = "frozen-window-bounds", target = dve.class, method = "ihs()Lcom/bitwig/base/geom/OLR;", at = At.WRAP_RETURN)
+    public static com.bitwig.base.geom.OLR windowBounds(@Return com.bitwig.base.geom.OLR r) {
+        dve w = asked;
+        if (painting > 0 || r == null || frozenRows.isEmpty()) return r;
+        try {
+            for (dve p = w; p != null; p = p.RbC()) if (frozenRows.containsKey(p)) { r.cfM(0L, delta(p)); return r; }
+            // The containers between the row and the scroll view take drops on headers and work out the row from the
+            // pointer's position in them, so while the pointer is over the copy they are reported moved with it.
+            if (pointerRow != null && frozenRows.containsKey(pointerRow))
+                for (dve p = pointerRow.RbC(); p != null && !(p instanceof dTA); p = p.RbC())
+                    if (p == w) { r.cfM(0L, delta(pointerRow)); break; }
+        } catch (Throwable t) { if (!loggedFail) { loggedFail = true; Pins.MOD.log("frozen row bounds failed", t); } }
+        return r;
+    }
+
+    /** How far a frozen row's copy is from where the row really is (0 if it isn't frozen). */
+    private static long delta(dve row) {
+        dTA view = frozenRows.get(row);
+        if (view == null) return 0;
+        for (Slot sl : frozenSlots.getOrDefault(view, List.of())) {
+            if (sl.row != row) continue;
+            long real = 0;
+            for (dve p = row; p != null && p != view; p = p.RbC()) real += p.qTC();
+            return Math.round(sl.y) - real;
+        }
+        return 0;
+    }
+
+    /** The child pick() just chose through a frozen slot, and how far to move the pointer for it. UI thread only. */
+    private static dve shifted;
+    private static long shift;
+    /** The pinned row whose copy the pointer is over, if any (from the latest hit test). */
+    private static dve pointerRow;
 
     /**
-     * Bitwig routes a press itself (the widget under the pointer, its parents…), so a row handed a press does nothing
-     * with it. Here: the deepest widget of the row under (x, y) and its parents up to the row; capture handlers
-     * top-down, then bubble handlers bottom-up, each in its own coordinates (absolute positions minus the row's).
+     * Which child is under the pointer. The one place the pointer is moved is where it enters a column's scrolled
+     * content: over a frozen slot the content is handed the point where the pinned row really is. Everything inside,
+     * the row's own widgets and the list's handlers (device drops on a header), then sees it over that row.
      */
-    private static bitwig.obf.drX deliver(buQ row, double x, double y, Press p) {
-        com.bitwig.base.geom.OLR r0 = row.ihs();
-        if (r0 == null) return null;
-        double ax = r0.FzB() + x, ay = r0.hUR() + y;              // the point where the row really is
-        dve deepest = row; int best = 0;
-        for (Object o : row.lYc(dve.class).toList()) {
-            dve d = (dve) o;
-            com.bitwig.base.geom.OLR r = d.ihs();
-            if (r == null || d.Sxo() <= 0 || d.yiX() <= 0) continue;
-            if (ax < r.FzB() || ay < r.hUR() || ax >= r.FzB() + d.Sxo() || ay >= r.hUR() + d.yiX()) continue;
-            int depth = 0;
-            for (dve q = d; q != null && q != row; q = q.RbC()) depth++;
-            if (depth >= best) { best = depth; deepest = d; }
-        }
-        List<dve> chain = new ArrayList<>();
-        for (dve q = deepest; q != null; q = q.RbC()) { chain.add(0, q); if (q == row) break; }
-        String log = loggedClick ? null : "frozen row click -> " + deepest.getClass().getSimpleName() + " in " + row.getClass().getSimpleName();
-        // Timeline lanes (clips, notes, automation) rely on Bitwig's own timeline hit-test having run for the real
-        // pointer position; a hand-routed press there crashes Bitwig later in the drag (ClassCastException in
-        // timeline.interaction). Never forward into timeline content: the click just selects the track.
-        if (row.Sxo() > 1e6 || chain.stream().anyMatch(Sticky::isTimeline)) {
-            logClick(log, null, "timeline lane: selects the track");
-            return null;
-        }
-        for (dve q : chain) {                                    // capture: parents first
-            com.bitwig.base.geom.OLR r = q.ihs();
-            bitwig.obf.drX d = q.cfM(p.button, ax - r.FzB(), ay - r.hUR(), p.mods, p.clicks);
-            if (d != null) { logClick(log, q, "capture"); return d; }
-        }
-        for (int i = chain.size() - 1; i >= 0; i--) {           // bubble: the widget itself first
-            dve q = chain.get(i);
-            com.bitwig.base.geom.OLR r = q.ihs();
-            bitwig.obf.drX d = q.MRY(p.button, ax - r.FzB(), ay - r.hUR(), p.mods, p.clicks);
-            if (d != null) { logClick(log, q, "bubble"); return d; }
-        }
-        logClick(log, null, "no handler: selects the track");
-        return null;
+    private static int pick(dve parent, double x, double y, int start) {
+        shifted = null;
+        if (parent.RbC() == null || parent instanceof dTA) pointerRow = null; // a new hit test
+        if (!frozenRows.isEmpty()) try {
+            List<Slot> slots = parent instanceof dTA view ? frozenSlots.get(view) : null;
+            if (slots != null) for (Slot sl : slots) {
+                if (y < sl.y || y >= sl.y + sl.h || x < sl.x || x >= sl.x + sl.w) continue;
+                dve content = sl.row;
+                while (content.RbC() != null && content.RbC() != parent) content = content.RbC();
+                for (int i = Math.min(start, parent.Wby() - 1); i >= 0; i--) if (parent.n_(i) == content) {
+                    shifted = content;
+                    shift = delta(sl.row);
+                    pointerRow = sl.row;
+                    return i;
+                }
+            }
+        } catch (Throwable t) { if (!loggedFail) { loggedFail = true; Pins.MOD.log("frozen row hit failed", t); } }
+        return parent.a_(x, y, start);
     }
 
-    private static boolean isTimeline(dve w) {
-        for (Class<?> c = w.getClass(); c != null && c != Object.class; c = c.getSuperclass())
-            if (c.getName().startsWith("com.bitwig.flt.widget.core.timeline")) return true;
-        return false;
-    }
+    private static long pickedTop(dve child) { return child == shifted ? child.qTC() + shift : child.qTC(); }
 
-    private static void logClick(String log, dve by, String how) {
-        if (log == null || !"SELECTION".equals(lastButton)) return;
-        loggedClick = true;
-        Pins.MOD.log(log + " -> " + how + (by == null ? "" : " by " + by.getClass().getSimpleName()));
-    }
-    private static String lastButton = "";
-
-    /** A press on an empty part of a frozen row: when the click really begins, select that track (as clicking its name). */
-    static final class Select extends bitwig.obf.drX {
-        final buQ row; final dTA view;
-        Select(buQ row, dTA view) { this.row = row; this.view = view; }
-        @Override public void cfM(bitwig.obf.dJH e) {
-            super.cfM(e);
-            try {
-                Object track = row.ELS();
-                dve panel = view;
-                while (panel != null && !(panel instanceof bitwig.obf.aYp)) panel = panel.RbC();
-                if (panel instanceof bitwig.obf.aYp arranger && track instanceof com.bitwig.ramona.core.OLR o) {
-                    arranger.BBT().UNj(o);
-                    view.jbi();
-                } else Pins.MOD.log("frozen row select: no arranger panel / track");
-            } catch (Throwable t) { Pins.MOD.log("frozen row select failed", t); }
-        }
+    private static long top(dve child) {
+        dTA view = frozenRows.isEmpty() ? null : frozenRows.get(child);
+        if (view != null) try {
+            for (Slot sl : frozenSlots.getOrDefault(view, List.of())) {
+                if (sl.row != child) continue;
+                double py = 0;
+                for (dve p = child.RbC(); p != null && p != view; p = p.RbC()) py += p.qTC();
+                return Math.round(sl.y - py);
+            }
+        } catch (Throwable t) { if (!loggedFail) { loggedFail = true; Pins.MOD.log("frozen row top failed", t); } }
+        return child.qTC();
     }
 
     // ---- repaints: a widget inside a frozen row redrawing itself would paint over the copy at the top ----
@@ -272,13 +393,15 @@ public final class Sticky {
     }
 
     /** The view's rows of pinned tracks, outermost row per track (rows nest: a header row holds a header), top first. */
-    private static List<buQ> rows(dTA view) {
+    private static List<dve> rows(dTA view) {
         Rows c = cache.computeIfAbsent(view, k -> new Rows());
         long now = System.currentTimeMillis();
         if (c.version == Pins.version && now - c.at < 300) return c.rows;
         c.at = now; c.version = Pins.version;
-        List<buQ> out = new ArrayList<>();
-        for (Object o : view.lYc(buQ.class).toList()) {
+        List<dve> out = new ArrayList<>();
+        c.owners = new java.util.HashMap<>();
+        List<?> all = view.lYc(buQ.class).toList();
+        for (Object o : all) {
             buQ row = (buQ) o;
             xJo t;
             try { t = row.ELS() instanceof xJo x ? x : null; } catch (Throwable e) { t = null; }
@@ -286,7 +409,9 @@ public final class Sticky {
             boolean nested = false;
             xJo own = t;
             for (dve p = row.RbC(); p != null && p != view; p = p.RbC()) if (p instanceof buQ outer && outer.ELS() == own) { nested = true; break; }
-            if (!nested) out.add(row);
+            if (nested) continue;
+            c.owners.put(row, t);
+            out.add(row);
         }
         out.sort((a, b) -> {
             try { return Long.compare(a.ihs().hUR(), b.ihs().hUR()); } catch (Throwable e) { return 0; }

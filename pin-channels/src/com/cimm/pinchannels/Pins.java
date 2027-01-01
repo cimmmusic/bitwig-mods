@@ -59,7 +59,7 @@ final class Pins {
             if (id == null) return;
             try { if (t.cb_() != null) lastProject = new java.lang.ref.WeakReference<>(t.cb_()); } catch (Throwable ignored) {}
             boolean changed = on ? load().add(id) : load().remove(id);
-            if (changed) { save(); MOD.log((on ? "pinned '" : "unpinned '") + t.ca_() + "'"); }
+            if (changed) { save(); Sticky.repaintAll(); MOD.log((on ? "pinned '" : "unpinned '") + t.ca_() + "'"); }
         } catch (Throwable e) { MOD.log("pin failed", e); }
     }
 
