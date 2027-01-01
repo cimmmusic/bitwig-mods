@@ -1,6 +1,6 @@
 package com.cimm.pinchannels;
 
-import bitwig.obf.xJo; // a track
+import com.bitwig.flt.document.core.master.zwV; // a channel as the arranger lists it: a track or a group
 import bml.api.Bml;
 import com.bitwig.flt.document.core.master.g2L; // a project
 import com.bitwig.ramona.core.zjj; // walks a project's objects of one class
@@ -49,35 +49,35 @@ final class Pins {
     /** Whether anything is pinned at all (cheap: painting checks it first). */
     static boolean any() { Set<UUID> p = pinned; return p == null ? !load().isEmpty() : !p.isEmpty(); }
 
-    static synchronized boolean isPinned(xJo t) {
+    static synchronized boolean isPinned(zwV t) {
         try { return load().contains(t.kFU()); } catch (Throwable e) { return false; }
     }
 
-    static synchronized void pin(xJo t, boolean on) {
+    static synchronized void pin(zwV t, boolean on) {
         try {
             UUID id = t.kFU();
             if (id == null) return;
             try { if (t.cb_() != null) lastProject = new java.lang.ref.WeakReference<>(t.cb_()); } catch (Throwable ignored) {}
             boolean changed = on ? load().add(id) : load().remove(id);
-            if (changed) { save(); MOD.log((on ? "pinned '" : "unpinned '") + t.ca_() + "'"); }
+            if (changed) { save(); Sticky.repaintAll(); MOD.log((on ? "pinned '" : "unpinned '") + t.ca_() + "'"); }
         } catch (Throwable e) { MOD.log("pin failed", e); }
     }
 
     /** The project's pinned tracks, in pin order. */
-    static List<xJo> tracks(g2L project) {
+    static List<zwV> tracks(g2L project) {
         if (project == null) return Collections.emptyList();
         Set<UUID> ids;
         synchronized (Pins.class) { ids = new LinkedHashSet<>(load()); }
         if (ids.isEmpty()) return Collections.emptyList();
-        java.util.Map<UUID, xJo> byId = new java.util.HashMap<>();
+        java.util.Map<UUID, zwV> byId = new java.util.HashMap<>();
         try {
-            zjj.MRY(project, xJo.class, null, o -> {
-                xJo t = (xJo) o;
+            zjj.MRY(project, zwV.class, null, o -> {
+                zwV t = (zwV) o;
                 try { UUID u = t.kFU(); if (u != null && ids.contains(u)) byId.put(u, t); } catch (Throwable ignored) {}
             });
         } catch (Throwable e) { MOD.log("couldn't list tracks", e); }
-        List<xJo> out = new ArrayList<>();
-        for (UUID u : ids) { xJo t = byId.get(u); if (t != null) out.add(t); }
+        List<zwV> out = new ArrayList<>();
+        for (UUID u : ids) { zwV t = byId.get(u); if (t != null) out.add(t); }
         return out;
     }
 }
