@@ -258,7 +258,8 @@ public final class Sticky {
             try { t = row.ELS() instanceof xJo x ? x : null; } catch (Throwable e) { t = null; }
             if (t == null || !Pins.isPinned(t)) continue;
             boolean nested = false;
-            for (dve p = row.RbC(); p != null && p != view; p = p.RbC()) if (p instanceof buQ) { nested = true; break; }
+            xJo own = t;
+            for (dve p = row.RbC(); p != null && p != view; p = p.RbC()) if (p instanceof buQ outer && outer.ELS() == own) { nested = true; break; }
             if (!nested) out.add(row);
         }
         out.sort((a, b) -> {
